@@ -150,6 +150,7 @@
 - [Authentication](https://piwitests.dev/operate/authentication): Turn on sign-in and instance roles, create the first administrator, configure Google and GitHub OAuth, and manage user accounts.
 - [Access, roles and groups](https://piwitests.dev/operate/project-access): Give each person the rights their job needs, project by project: the five project roles and what each can do, groups, who manages access, and the permission grid.
 - [API keys](https://piwitests.dev/operate/api-keys): Create, use and revoke the long-lived API keys that authenticate the reporter, CI pipelines, scripts and metric scrapers.
+- [Audit log](https://piwitests.dev/operate/audit-log): Read who signed in, who changed a password, and who gave, changed or removed access on your Piwi instance, with the address each change came from.
 - [Credentials](https://piwitests.dev/operate/credentials): Save a secret Piwi sends to a CI server, a Git host, an AI provider, Jira, Zephyr Scale or Slack once, bind it to the address it may reach, and read the log of every use.
 - [Per-user credentials](https://piwitests.dev/operate/per-user-credentials): Run a CI action on Jenkins, GitLab or Bitbucket in the name of whoever starts it from Piwi, with their own token and rights, through one credential an administrator sets up once.
 - [Localization](https://piwitests.dev/operate/localization): Set the date and time format and the time zone: each viewer's own choice, and the instance default an administrator sets.

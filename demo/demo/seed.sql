@@ -3102,6 +3102,30 @@ CREATE TRIGGER IF NOT EXISTS `storage_totals_test_runs_update` AFTER UPDATE OF `
   UPDATE `storage_totals` SET `bytes` = `bytes` - OLD.`results_bytes` + NEW.`results_bytes` WHERE `slot` = 0;
 END;
 
+CREATE TABLE `audit_events` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`action` text NOT NULL,
+	`actor_kind` text NOT NULL,
+	`actor_user_id` integer,
+	`actor_api_key_id` integer,
+	`actor_name` text,
+	`subject_type` text,
+	`subject_id` integer,
+	`subject_name` text,
+	`project_id` integer,
+	`details` text,
+	`ip` text,
+	`created_at` integer NOT NULL,
+	FOREIGN KEY (`actor_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE set null,
+	FOREIGN KEY (`project_id`) REFERENCES `projects`(`id`) ON UPDATE no action ON DELETE set null
+);
+
+CREATE INDEX `idx_audit_events_created` ON `audit_events` (`created_at`);
+CREATE INDEX `idx_audit_events_project` ON `audit_events` (`project_id`,`created_at`);
+CREATE INDEX `idx_audit_events_actor` ON `audit_events` (`actor_user_id`,`created_at`);
+CREATE INDEX `idx_audit_events_subject` ON `audit_events` (`subject_type`,`subject_id`);
+CREATE INDEX `idx_audit_events_action` ON `audit_events` (`action`,`created_at`);
+
 BEGIN TRANSACTION;
 
 -- Tags
@@ -3176,6 +3200,34 @@ INSERT INTO credential_uses ("id", "credential_id", "credential_name", "project_
 INSERT INTO credential_uses ("id", "credential_id", "credential_name", "project_id", "user_id", "api_key_id", "subject_type", "count", "created_at", "last_at", "feature", "subject_id", "destination", "result", "reason") VALUES (11, 5, 'Zephyr Scale · SHOP', NULL, NULL, NULL, NULL, 1, 1745568900000, 1745568900000, 'integration-write', NULL, 'https://api.zephyrscale.smartbear.com/v2/', 'ok', NULL);
 INSERT INTO credential_uses ("id", "credential_id", "credential_name", "project_id", "user_id", "api_key_id", "subject_type", "count", "created_at", "last_at", "remote_user", "feature", "subject_id", "destination", "result", "reason") VALUES (12, 7, 'Jenkins · in your name', 2, 6, NULL, 'ci-action', 1, 1745518200000, 1745518200000, 'quinn', 'ci-dispatch', 'nightly-in-your-name', 'https://jenkins.example.com/job/api/job/nightly/buildWithParameters', 'ok', NULL);
 INSERT INTO credential_uses ("id", "credential_id", "credential_name", "project_id", "user_id", "api_key_id", "subject_type", "count", "created_at", "last_at", "remote_user", "feature", "subject_id", "destination", "result", "reason") VALUES (13, 7, 'Jenkins · in your name', 2, 7, NULL, 'ci-action', 1, 1745519400000, 1745519400000, 'jordan', 'ci-dispatch', 'nightly-in-your-name', 'https://jenkins.example.com/job/api/job/nightly/buildWithParameters', 'failed', 'The CI server answered 401');
+
+-- The audit log
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (1, 'auth.setup', 'anonymous', NULL, NULL, NULL, 'user', 1, 'demo-admin', NULL, NULL, '203.0.113.10', 1738400400000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (2, 'auth.sign-in', 'user', 1, NULL, 'demo-admin', 'user', 1, 'demo-admin', NULL, '{"method":"password"}', '203.0.113.10', 1738400460000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (3, 'user.created', 'user', 1, NULL, 'demo-admin', 'user', 6, 'quinn-qa-lead', NULL, '{"role":"member"}', '203.0.113.10', 1738400520000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (4, 'user.created', 'user', 1, NULL, 'demo-admin', 'user', 7, 'jordan-qa', NULL, '{"role":"member"}', '203.0.113.10', 1738400580000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (5, 'user.created', 'user', 1, NULL, 'demo-admin', 'user', 4, 'priya-api', NULL, '{"role":"member"}', '203.0.113.10', 1738400640000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (6, 'user.created', 'user', 1, NULL, 'demo-admin', 'user', 2, 'ci-uploader', NULL, '{"role":"member"}', '203.0.113.10', 1738400700000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (7, 'user.created', 'user', 1, NULL, 'demo-admin', 'user', 3, 'sam-checkout', NULL, '{"role":"member"}', '203.0.113.10', 1738400760000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (8, 'group.created', 'user', 1, NULL, 'demo-admin', 'group', 1, 'QA', NULL, NULL, '203.0.113.10', 1739181600000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (9, 'group.members-changed', 'user', 1, NULL, 'demo-admin', 'group', 1, 'QA', NULL, '{"added":["quinn-qa-lead","jordan-qa"],"removed":[]}', '203.0.113.10', 1739181660000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (10, 'access.changed', 'user', 1, NULL, 'demo-admin', 'group', 1, 'QA', NULL, '{"from":null,"to":"maintainer","allProjects":true}', '203.0.113.10', 1739181720000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (11, 'group.created', 'user', 1, NULL, 'demo-admin', 'group', 2, 'Product owners', NULL, NULL, '203.0.113.10', 1739182200000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (12, 'group.members-changed', 'user', 1, NULL, 'demo-admin', 'group', 2, 'Product owners', NULL, '{"added":["priya-api"],"removed":[]}', '203.0.113.10', 1739182260000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (13, 'access.changed', 'user', 1, NULL, 'demo-admin', 'group', 2, 'Product owners', 2, '{"from":null,"to":"contributor","project":"api-integration"}', '203.0.113.10', 1739182320000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (14, 'access.changed', 'user', 1, NULL, 'demo-admin', 'group', 2, 'Product owners', 3, '{"from":null,"to":"contributor","project":"ui-components"}', '203.0.113.10', 1739182380000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (15, 'access.changed', 'user', 1, NULL, 'demo-admin', 'user', 6, 'quinn-qa-lead', 1, '{"from":null,"to":"project_admin","project":"e2e-checkout"}', '203.0.113.10', 1739185200000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (16, 'access.changed', 'user', 1, NULL, 'demo-admin', 'user', 2, 'ci-uploader', NULL, '{"from":null,"to":"uploader","allProjects":true}', '203.0.113.10', 1739185500000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (17, 'api-key.created', 'user', 1, NULL, 'demo-admin', 'user', 1, 'demo-admin', NULL, '{"keyId":1,"key":"Piwi Desktop on DEMO-LAPTOP (macOS)","prefix":"demo0000","client":"desktop"}', '203.0.113.10', 1739348100000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (18, 'access.changed', 'user', 6, NULL, 'quinn-qa-lead', 'user', 3, 'sam-checkout', 1, '{"from":null,"to":"contributor","project":"e2e-checkout"}', '198.51.100.7', 1741184400000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (19, 'mcp-client.authorized', 'user', 4, NULL, 'priya-api', 'user', 4, 'priya-api', NULL, '{"client":"Claude Code","scope":"mcp"}', '203.0.113.10', 1743583500000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (20, 'auth.password-changed', 'user', 4, NULL, 'priya-api', 'user', 4, 'priya-api', NULL, NULL, '2001:db8:4:12::31', 1744993800000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (21, 'access.changed', 'user', 6, NULL, 'quinn-qa-lead', 'user', 3, 'sam-checkout', 1, '{"from":"contributor","to":"viewer","project":"e2e-checkout"}', '198.51.100.7', 1745316720000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (22, 'user.created', 'user', 1, NULL, 'demo-admin', 'user', 5, 'noah-newcomer', NULL, '{"role":"member"}', '203.0.113.10', 1738400820000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (23, 'user.invited', 'user', 1, NULL, 'demo-admin', 'user', 5, 'noah-newcomer', NULL, NULL, '203.0.113.10', 1745398860000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (24, 'auth.sign-in-failed', 'anonymous', NULL, NULL, NULL, 'user', 3, 'sam-checkout', NULL, '{"method":"password","reason":"wrong-password"}', '198.51.100.23', 1745481480000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (25, 'auth.sign-in', 'user', 3, NULL, 'sam-checkout', 'user', 3, 'sam-checkout', NULL, '{"method":"password"}', '198.51.100.23', 1745481540000);
+INSERT INTO audit_events ("id", "action", "actor_kind", "actor_user_id", "actor_api_key_id", "actor_name", "subject_type", "subject_id", "subject_name", "project_id", "details", "ip", "created_at") VALUES (26, 'auth.sign-in', 'user', 1, NULL, 'demo-admin', 'user', 1, 'demo-admin', NULL, '{"method":"password"}', '203.0.113.10', 1745569200000);
 
 -- Starred projects (of the identity the demo opens as)
 INSERT INTO project_stars ("id", "user_id", "project_id", "created_at") VALUES (1, 1, 5, 1739145600000);
@@ -11655,6 +11707,7 @@ UPDATE groups SET created_at = created_at + (SELECT delta_sec FROM _rebase) * 10
 UPDATE group_members SET created_at = created_at + (SELECT delta_sec FROM _rebase) * 1000;
 UPDATE credentials SET created_at = created_at + (SELECT delta_sec FROM _rebase) * 1000, rotated_at = rotated_at + (SELECT delta_sec FROM _rebase) * 1000, last_used_at = last_used_at + (SELECT delta_sec FROM _rebase) * 1000;
 UPDATE credential_uses SET created_at = created_at + (SELECT delta_sec FROM _rebase) * 1000, last_at = last_at + (SELECT delta_sec FROM _rebase) * 1000;
+UPDATE audit_events SET created_at = created_at + (SELECT delta_sec FROM _rebase) * 1000;
 UPDATE credential_user_tokens SET created_at = created_at + (SELECT delta_sec FROM _rebase) * 1000, tested_at = tested_at + (SELECT delta_sec FROM _rebase) * 1000, last_used_at = last_used_at + (SELECT delta_sec FROM _rebase) * 1000;
 UPDATE role_bindings SET created_at = created_at + (SELECT delta_sec FROM _rebase) * 1000;
 UPDATE project_stars SET created_at = created_at + (SELECT delta_sec FROM _rebase) * 1000;
