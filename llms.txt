@@ -148,6 +148,7 @@
 - [One-click deploy](https://piwitests.dev/operate/one-click-deploy): Stand up a Piwi instance on Railway, Render, Fly.io, Koyeb, Coolify or Dokploy from a template, and what to check before you rely on it.
 - [Production checklist](https://piwitests.dev/operate/production-checklist): What to set before anyone else can reach a Piwi instance: authentication, secrets, TLS, proxy trust, persistent data and a pinned version.
 - [Authentication](https://piwitests.dev/operate/authentication): Turn on sign-in and instance roles, create the first administrator, configure Google and GitHub OAuth, and manage user accounts.
+- [Two-factor sign-in](https://piwitests.dev/operate/two-factor-sign-in): Ask for a code from an authenticator app at every Piwi sign-in, with recovery codes, a trusted browser for 30 days and an administrator's reset.
 - [Access, roles and groups](https://piwitests.dev/operate/project-access): Give each person the rights their job needs, project by project: the five project roles and what each can do, groups, who manages access, and the permission grid.
 - [API keys](https://piwitests.dev/operate/api-keys): Create, use and revoke the long-lived API keys that authenticate the reporter, CI pipelines, scripts and metric scrapers.
 - [Audit log](https://piwitests.dev/operate/audit-log): Read who signed in, who changed a password, who gave, changed or removed access, and who changed settings, credentials and connections on your Piwi instance, with the address each change came from.

@@ -16509,7 +16509,7 @@ address at all.
 
 # Authentication
 
-This page covers sign-in, instance roles, OAuth and user accounts; project roles are on [Access, roles and groups](./project-access), keys on [API keys](./api-keys). Sign-in is **off by default**: every request then acts as one administrator. Turn it on before anyone else can reach the instance; the [production checklist](./production-checklist) lists the rest.
+This page covers sign-in, instance roles, OAuth and accounts; project roles are on [Access, roles and groups](./project-access), keys on [API keys](./api-keys). Sign-in is **off by default**: every request then acts as one administrator. Turn it on before anyone else can reach the instance; the [production checklist](./production-checklist) lists the rest.
 
 ## Roles
 
@@ -16568,10 +16568,10 @@ link to `/login#setup=<token>`, the token percent-encoded, fills it in, and the 
 
 ## Logging in
 
-Sign in at `/login` with your username or your email address (letter case ignored, verified or not). A username wins
+Sign in at `/login` with your username or email address (letter case ignored, verified or not). A username wins
 over another account's email, such as the old address a provider-created account kept as its username.
 
-A session is an encrypted cookie, `__Host-piwi_session`, lasting 7 days, that neighboring subdomains cannot set. It is marked `Secure`, so browser sign-in needs HTTPS, except on `localhost`. Signing out ends the account's sessions in every browser.
+A session is an encrypted cookie, `__Host-piwi_session`, lasting 7 days, that neighboring subdomains cannot set. It is marked `Secure`, so browser sign-in needs HTTPS, except on `localhost`. Signing out ends the account's sessions in every browser. [Two-factor sign-in](./two-factor-sign-in) adds a code.
 
 ## OAuth (Google, GitHub)
 
@@ -16636,7 +16636,7 @@ Signed-in users link a provider from **Settings → Account → Connected accoun
 ## User management
 
 Administrators manage accounts under **Settings → Users** (`/settings/users`). **Add user** creates one with a
-username, an instance role, an optional display name and email, and a password. Without one, the row's **Send invite email**
+username, instance role, optional display name and email, and password. Without one, the row's **Send invite email**
 button mails the user a link to set their own. Each row shows the user's instance role and
 [groups](./project-access#groups).
 
@@ -16686,6 +16686,71 @@ forward the browser's `Host` header (Apache: `ProxyPreserveHost On`): the check 
 - [API keys](./api-keys): authenticating the reporter, CI and scripts
 - [Production checklist](./production-checklist): the secrets, TLS and proxy settings to go with it
 - [Configuration reference](/reference/configuration#authentication): every authentication and OAuth variable
+
+<!-- https://piwitests.dev/operate/two-factor-sign-in -->
+
+# Two-factor sign-in
+
+Two-factor sign-in asks for a code from an authenticator app at every sign-in, after the password or after GitHub or
+Google, so a stolen password or a taken-over provider account alone does not open Piwi. Each person turns it on for
+their own account; it needs [authentication](./authentication) on and `PIWI_SECRET_KEY` set, which keeps the
+authenticator's key encrypted in the database.
+
+## Turning it on
+
+Under **Settings → Account → Two-factor sign-in**, **Turn on** shows a QR code and the key it holds. Scan it with any
+authenticator app (one that reads six-digit, 30-second codes, as nearly all do), type the code the app shows, and Piwi
+shows ten **recovery codes**, this once. Keep them apart from the app: each one signs in once in place of a code.
+
+<figure>
+  <img src="/screenshots/two-factor-sign-in.png" alt="The Two-factor sign-in step: a Code field for the six digits of the authenticator app or a recovery code, a Remember this browser for 30 days checkbox, and Verify">
+  <figcaption>The step every sign-in shows once two-factor is on.</figcaption>
+</figure>
+
+From then on, every sign-in shows a **Two-factor sign-in** step. Type the app's code, or a recovery code. A code is
+accepted once. After ten wrong codes for an account within fifteen minutes, counting those typed on its Account card,
+more are refused until the fifteen minutes end. The step lasts five minutes, after which you sign in again.
+
+**Remember this browser for 30 days** skips the step on that browser until the 30 days pass, the password changes, or
+two-factor is turned off or reset. A browser remembers one account: choosing it for another forgets the first.
+
+## Recovery codes and turning it off
+
+On the same card, **New recovery codes** replaces the ten codes, and **Turn off** turns two-factor off; each asks for
+a current code or a recovery code, since an account that signs in through a provider has no password to ask for. The
+card shows how many recovery codes are left; making new ones is the way to get more.
+
+If `PIWI_SECRET_KEY` changes or is unset, the code step refuses authenticator codes and says so, since their key can
+no longer be opened. Recovery codes still work: sign in with one, turn two-factor off, and turn it on again.
+
+## Lost both
+
+Someone who lost their authenticator and their recovery codes asks an administrator: under **Settings → Users**, the
+row's **Reset two-factor sign-in** button turns it off for them. They then sign in without a code, and can turn it on
+again. The button shows only for an account that has it on, and not on your own row: you turn yours off from your
+account, with a code. An instance whose only administrator lost both has nobody to reset it, so keep a second
+administrator, or the recovery codes somewhere safe.
+
+## What it does not cover
+
+- **API keys** are credentials of their own: a key works without a code, one made before two-factor was turned on
+  included. A person makes one while signed in, so after their code, or an administrator makes one for them.
+- **MCP clients, the extension and the editors** connect through a page a signed-in browser approves, which passed the
+  code.
+- **The reporter's `username` and `password`** cannot pass the code: for an account with two-factor on, give it an
+  [API key](./api-keys) instead.
+
+## What the audit log records
+
+Turning two-factor on or off, an administrator's reset and new recovery codes; each sign-in names its second step (an
+authenticator code, a recovery code and how many are left, or a trusted browser), and a wrong code is a failed
+sign-in ([audit log](./audit-log)).
+
+## Related
+
+- [Authentication](./authentication): signing in, providers and user accounts
+- [API keys](./api-keys): what the reporter and scripts sign in with
+- [Audit log](./audit-log): who turned it on or off, and each sign-in
 
 <!-- https://piwitests.dev/operate/project-access -->
 
@@ -16949,7 +17014,8 @@ Invoke-RestMethod -Method Post -Uri https://your-dashboard.example.com/api/test-
 
 As an alternative to API keys, give the reporter the credentials of a dedicated [CI account](./project-access#ci-accounts),
 created in **Settings → Users**: set `PIWI_USERNAME` (its username or email address) and `PIWI_PASSWORD` as secrets in
-your CI provider (or the `username` and `password` options). An API key wins when both are set.
+your CI provider (or the `username` and `password` options). An API key wins when both are set. An account with
+[two-factor sign-in](./two-factor-sign-in) on cannot sign the reporter in this way: give it an API key.
 
 The reporter signs in once per run, when it opens the run's stream (at the end of the run with `streaming: false`), and
 uses the session for every request of the run; the global setup step signs in once more, in its own process, when it
@@ -16977,20 +17043,20 @@ signed in.
 
 ## What is recorded
 
-| Kind                   | Events                                                                                                                                                                                                                                                                           |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-ins and passwords | a sign-in with a password, GitHub or Google; a failed sign-in; a sign-out; the setup of the first administrator; a password changed, a reset link asked for, a password set from a reset or an invitation link; an email address verified; a sign-in provider linked or unlinked |
-| Users                  | created by an administrator or at a first provider sign-in, invited, changed (name, email address, instance role), deleted                                                                                                                                                       |
-| Groups                 | created, renamed or described again, members added or removed (from the group, a user's page, or a user deleted), deleted                                                                                                                                                        |
-| Project access         | each role given, changed or removed, on one project or on all projects: from the permission grid, a project's Members, a user's projects or the API, and the roles a deleted user or group held                                                                                  |
-| API keys               | created or revoked, by their name and prefix, the key a connected app receives included                                                                                                                                                                                          |
-| MCP clients            | allowed by a user to act for them; disconnected by that user, by the client, or by Piwi when its authorization code or an old refresh token is presented again or its refresh token expires                                                                                      |
-| Settings               | an instance settings page saved (AI, AI context limits, source control, auto-heal, pull request feedback, timeout hygiene, wasted waits, CI cost, localization, default dashboard, capabilities), naming the fields that changed                                                 |
-| Projects               | created, its settings changed (naming the fields, never a run variable's value), its capabilities, URL patterns, issue tracker or test management binding changed, an environment created, changed or deleted, the project deleted                                               |
-| Credentials            | created, changed (naming the fields, and its secret when replaced), deleted, by name, service and host, from the Credentials page or by a token typed for a connection, an AI role or a Slack channel; a person's own token saved or removed                                     |
-| Connections            | a Jira or Zephyr Scale connection created, changed (naming the fields), removed (with its credential when asked), its webhook token set or removed                                                                                                                               |
-| Notification channels  | created, by type and whether it is everyone's, or deleted (with its credential when asked), never its token or webhook address                                                                                                                                                   |
-| Operator               | what was changed with the operator token                                                                                                                                                                                                                                         |
+| Kind                   | Events                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sign-ins and passwords | a sign-in with a password, GitHub or Google; a failed sign-in; a sign-out; the setup of the first administrator; a password changed, a reset link asked for, a password set from a reset or an invitation link; an email address verified; a sign-in provider linked or unlinked; two-factor sign-in turned on, off or reset, new recovery codes, and a wrong code |
+| Users                  | created by an administrator or at a first provider sign-in, invited, changed (name, email address, instance role), deleted                                                                                                                                                                                                                                         |
+| Groups                 | created, renamed or described again, members added or removed (from the group, a user's page, or a user deleted), deleted                                                                                                                                                                                                                                          |
+| Project access         | each role given, changed or removed, on one project or on all projects: from the permission grid, a project's Members, a user's projects or the API, and the roles a deleted user or group held                                                                                                                                                                    |
+| API keys               | created or revoked, by their name and prefix, the key a connected app receives included                                                                                                                                                                                                                                                                            |
+| MCP clients            | allowed by a user to act for them; disconnected by that user, by the client, or by Piwi when its authorization code or an old refresh token is presented again or its refresh token expires                                                                                                                                                                        |
+| Settings               | an instance settings page saved (AI, AI context limits, source control, auto-heal, pull request feedback, timeout hygiene, wasted waits, CI cost, localization, default dashboard, capabilities), naming the fields that changed                                                                                                                                   |
+| Projects               | created, its settings changed (naming the fields, never a run variable's value), its capabilities, URL patterns, issue tracker or test management binding changed, an environment created, changed or deleted, the project deleted                                                                                                                                 |
+| Credentials            | created, changed (naming the fields, and its secret when replaced), deleted, by name, service and host, from the Credentials page or by a token typed for a connection, an AI role or a Slack channel; a person's own token saved or removed                                                                                                                       |
+| Connections            | a Jira or Zephyr Scale connection created, changed (naming the fields), removed (with its credential when asked), its webhook token set or removed                                                                                                                                                                                                                 |
+| Notification channels  | created, by type and whether it is everyone's, or deleted (with its credential when asked), never its token or webhook address                                                                                                                                                                                                                                     |
+| Operator               | what was changed with the operator token                                                                                                                                                                                                                                                                                                                           |
 
 Each event names who made it: a user, with the API key they used while that key exists; the operator; someone not
 signed in (a failed sign-in, the setup, a reset link asked for); or Piwi itself.
