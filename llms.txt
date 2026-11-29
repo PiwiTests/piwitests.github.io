@@ -11,6 +11,8 @@
 - [Bun](https://piwitests.dev/guide/bun): Run a Playwright suite under Bun with bunx --bun playwright test: what the Piwi reporter and capture fixtures record there, and the limits that come with Bun.
 - [Capture fixtures](https://piwitests.dev/guide/capture-fixtures): The optional fixtures file that records network timing, Web Vitals, console output, ARIA snapshots and locator snapshots from inside your tests.
 - [CI & sharding](https://piwitests.dev/guide/ci): Run the reporter in CI: GitHub Actions, GitLab and others, shards merged into one run, the run URL for later steps and the CI merge gate.
+- [Faster test runs](https://piwitests.dev/guide/turbo): Make a Playwright suite faster without forking Playwright: pick a preset, sign in once, block third-party requests, and measure each change.
+- [The piwi-turbo command](https://piwitests.dev/guide/piwi-turbo): Run Playwright through piwi-turbo to cut the start of each run: cached modules, a spare worker and browser, and a warm runner between commands.
 - [Source control](https://piwitests.dev/guide/source-control): Connect the dashboard to your GitHub, GitLab or Bitbucket repository with an SCM credential, and see which features read or write through it.
 - [AI provider](https://piwitests.dev/guide/ai-provider): Connect an LLM to the dashboard: Anthropic, OpenAI, a local OpenAI-compatible model or a local Claude Code or Codex CLI, with model roles, response language and token limits.
 - [Codex CLI](https://piwitests.dev/guide/codex-cli): Use a local Codex ChatGPT login for Piwi diagnosis and the assistant, with isolated execution, structured output and scoped read-only tools.
