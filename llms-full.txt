@@ -287,7 +287,7 @@ This execution is one member of a **[failure cluster](/features/failure-clusters
 
 ## Try it in the demo
 
-- [E2E Checkout › should complete checkout with credit card](https://piwitests.dev/demo/test-run-cases/37): The Pay click times out: the situation block says since when, ties it to the quote request still in flight, and offers the diagnosed patch.
+- [E2E Checkout › should complete checkout with credit card](https://piwitests.dev/demo/test-run-cases/1140): The Pay click times out: the situation block says since when, ties it to the quote request still in flight, and offers the diagnosed patch.
 
 ## Related
 
@@ -2583,7 +2583,9 @@ replays a reporter's stream, to watch a run arrive. **Acting as** switches betwe
 [permission grid](/operate/project-access#permission-grid). **Guided tour** asks what you do (**Developer**,
 **QA engineer**, **Product owner** or **DevOps / platform**) and walks you through that role's screens, pointing at one
 element on each. The tour is in English, French, Spanish and German; the dashboard stays in English. **Reset data**
-restores the sample data. With no model,
+restores the sample data: 14 days of runs, as an instance whose [retention](/operate/storage#data-retention) keeps 14
+days holds, and the days before, back to each project's first run, as the daily totals retention keeps. Analytics reads
+up to 90 days, while the run lists, the flaky ranking and the trends of a single test start 14 days back. With no model,
 **Ask Piwi** answers [prepared questions](/features/assistant#asking-a-question) from the sample data.
 
 ## Related
@@ -2832,8 +2834,8 @@ Two ways to compare against something else:
 - **Environment changes** — the fields that differ (environment, branch, CI provider, browsers, and the [test order](#shuffled-runs) of a shuffled run), in *This run* / *Baseline* columns. The browsers are those of the Playwright projects each run ran: the ones `--project` selects, the projects they depend on, and their teardown projects.
 
 <figure>
-  <img src="/screenshots/run-changes.png" alt="Run Changes tab showing the baseline selector, the tests that newly started failing, the ones that got fixed, and the commits landed since the baseline">
-  <figcaption>The Changes tab on a run, read against one baseline — new failures, fixed tests, and the commits landed since.</figcaption>
+  <img src="/screenshots/run-changes.png" alt="Run Changes tab showing the baseline selector, the test that newly started failing, the slower and faster tests, the commits landed since the baseline and the deploys between the two runs">
+  <figcaption>The Changes tab on a run, read against one baseline — new failures, timing changes, and the commits and deploys landed since.</figcaption>
 </figure>
 
 Comparing two runs is also how the [run comparison](./ui-overview#test-run-detail) works: select two runs on the project's Runs tab and the newer one opens on its Changes tab with the older as its baseline.
@@ -2861,7 +2863,7 @@ not shuffled, or the other way round, the Changes tab lists the **Test order** u
 
 ## Try it in the demo
 
-- [E2E Checkout › a run’s Changes tab](https://piwitests.dev/demo/test-runs/2?tab=changes): A run read against its baseline: what failed, what passed only on retry, and the commits landed since.
+- [E2E Checkout › a run’s Changes tab](https://piwitests.dev/demo/test-runs/86?tab=changes): A run read against its baseline: the test that newly failed, the slower and faster tests, and the commits landed since.
 
 ## Related
 
@@ -3107,8 +3109,8 @@ right there in the headings:
 - **Newly flaky / passed on retry** — it passed after an earlier attempt failed.
 
 <figure>
-  <img src="/screenshots/run-changes.png" alt="Run Changes tab showing the baseline selector, new failures, newly flaky tests, slower and faster tests, and the commits landed since the baseline">
-  <figcaption>The Changes tab — read against one baseline, with new failures separated from tests that only passed on retry.</figcaption>
+  <img src="/screenshots/run-changes.png" alt="Run Changes tab showing the baseline selector, a new failure, slower and faster tests, and the commits landed since the baseline">
+  <figcaption>The Changes tab — read against one baseline: what newly fails, apart from what only got slower.</figcaption>
 </figure>
 
 If your test is under **Newly flaky / passed on retry**, its failure did not survive a retry: that points at
@@ -3614,7 +3616,7 @@ A flaky test adds a **Flakiness** tab with its [suspects](./flaky-tests#suspects
 
 ## Try it in the demo
 
-- [E2E Checkout › should complete checkout with credit card](https://piwitests.dev/demo/test-run-cases/37): Every tab of the evidence card filled: the timeline marks the failing click, the Page diff shows the Pay button renamed and disabled.
+- [E2E Checkout › should complete checkout with credit card](https://piwitests.dev/demo/test-run-cases/1140): Every tab of the evidence card filled: the timeline marks the failing click, the Page diff shows the Pay button renamed and disabled.
 
 ## Related
 
@@ -4068,7 +4070,7 @@ owner may make the same change in the dashboard and is kept in the [write log](.
 The [live demo](https://piwitests.dev/demo/) holds an incident run, and its run simulator streams one: pick
 **Staging down** in **Simulate a test run**, and the run is flagged as it finishes.
 
-- [E2E Checkout › a run against staging while it was down](https://piwitests.dev/demo/test-runs/14): Ten of eleven tests failed navigating to staging, so the run is an environment incident: not counted, with one incident marker.
+- [E2E Checkout › a run against staging while it was down](https://piwitests.dev/demo/test-runs/62): Ten of eleven tests failed navigating to staging, so the run is an environment incident: not counted, with one incident marker.
 
 ## Related
 
@@ -4325,7 +4327,7 @@ With **Group by: File** on the project's **Tests** tab, each spec file's header 
 ## Try it in the demo
 
 - [E2E Checkout › Flaky tests](https://piwitests.dev/demo/projects/1?tab=flaky-tests): The project’s flaky tests, each scored, with its root cause, top suspect and Quarantine button.
-- [E2E Checkout › should apply discount code](https://piwitests.dev/demo/test-cases/9?tab=flakiness): A flaky test’s suspects: a slower cart request in all 7 failures, and the experiment that reproduced it.
+- [E2E Checkout › should apply discount code](https://piwitests.dev/demo/test-cases/9?tab=flakiness): A flaky test’s suspects: a slower cart request in every one of its failures, and the experiment that reproduced it.
 
 ## Related
 - [Regression or flake?](/recipes/regression-or-flaky): is one red test flaky?
@@ -6183,7 +6185,7 @@ Servers and child processes are placed by wrapping Node's `listen` and `spawn` i
 
 The [live demo](https://piwitests.dev/demo/) holds a leaky run, and its run simulator replays one: pick **Leaky run**.
 
-- [Web Dashboard › the newest run’s Resources tab](https://piwitests.dev/demo/test-runs/62?tab=resources): A login fixture leaves a context open per test: each worker’s open pages climb test after test, and the machine runs short of CPU.
+- [Web Dashboard › the newest run’s Resources tab](https://piwitests.dev/demo/test-runs/108?tab=resources): A login fixture leaves a context open per test: each worker’s open pages climb test after test, and the machine runs short of CPU.
 
 ## Related
 
@@ -6362,7 +6364,7 @@ Turn it off, with the resource ledger, through `captureResources: false` (or `PI
 
 The [live demo](https://piwitests.dev/demo/) holds a leaky run whose machine runs short of CPU and memory.
 
-- [Web Dashboard › the newest run’s Timeline tab](https://piwitests.dev/demo/test-runs/62?tab=timeline): Above the worker rows, the machine’s CPU and the run’s memory climb with the pages its login fixture leaves open; the line under the pointer gives their values at each moment.
+- [Web Dashboard › the newest run’s Timeline tab](https://piwitests.dev/demo/test-runs/108?tab=timeline): Above the worker rows, the machine’s CPU and the run’s memory climb with the pages its login fixture leaves open; the line under the pointer gives their values at each moment.
 
 ## Related
 
@@ -6629,7 +6631,7 @@ CI, like the options above. The editor extensions set both from your [breakpoint
 
 ## Try it in the demo
 
-- [UI Components › Button primary variant renders correctly](https://piwitests.dev/demo/test-run-cases/533): A strict-mode violation: the locator matched several buttons, and the ranked replacements match one.
+- [UI Components › Button primary variant renders correctly](https://piwitests.dev/demo/test-run-cases/892): A strict-mode violation: the locator matched several buttons, and the ranked replacements match one.
 
 ## Related
 
@@ -8791,7 +8793,7 @@ changed. It lives on a project's **Selections** page and in the `get_reuse_forec
 [MCP tool](/reference/mcp-tools#workflow).
 
 <figure>
-  <img src="/screenshots/reuse-forecast.png" alt="Pass reuse forecast card: 15% of the test time ran code identical to an earlier pass, and one test that needed a retry with its code unchanged in two browsers">
+  <img src="/screenshots/reuse-forecast.png" alt="Pass reuse forecast card: 6% of the test time ran code identical to an earlier pass, and one test that needed a retry twice with its code unchanged">
   <figcaption>The pass reuse forecast: the test time a run could have skipped, and the tests that failed or retried anyway.</figcaption>
 </figure>
 
@@ -9340,7 +9342,7 @@ The [API](https://piwitests.dev/demo/settings/api) (`/settings/api` on your inst
 
 ## Try it in the demo
 
-- [Web Dashboard › Users table paginates 25 rows per page: the server lines this test ran](https://piwitests.dev/demo/test-run-cases/711?evidence=source): The Source tab’s Coverage section lists the five files of the ASP.NET Core API the test ran, 20 lines, the users endpoints first with the suspect lines it ran, then the three browser files of the users page; open a server file to read its source with the lines the test ran marked, and the executable lines it did not run in a lighter mark.
+- [Web Dashboard › Users table paginates 25 rows per page: the server lines this test ran](https://piwitests.dev/demo/test-run-cases/713?evidence=source): The Source tab’s Coverage section lists the five files of the ASP.NET Core API the test ran, 20 lines, the users endpoints first with the suspect lines it ran, then the three browser files of the users page; open a server file to read its source with the lines the test ran marked, and the executable lines it did not run in a lighter mark.
 - [Web Dashboard › UsersEndpoints.cs: which tests run each line](https://piwitests.dev/demo/projects/5/coverage?file=api/Users/UsersEndpoints.cs): The users endpoints of the ASP.NET Core API at the version its tests ran, each line marked with how many of the three users tests ran it and the executable lines none runs; select a line to list the tests that ran it, with their latest outcome.
 
 ## Related
@@ -9558,7 +9560,7 @@ and how they were measured.
 
 ## Try it in the demo
 
-- [Web Dashboard › a run whose backend restarted](https://piwitests.dev/demo/test-runs/63): The ASP.NET Core API restarted halfway through the run: its header says the coverage is incomplete, and the commit’s combined coverage notes that its e2e suite may read low.
+- [Web Dashboard › a run whose backend restarted](https://piwitests.dev/demo/test-runs/66): The ASP.NET Core API restarted halfway through the run: its header says the coverage is incomplete, and the commit’s combined coverage notes that its e2e suite may read low.
 
 ## Related
 
@@ -9932,7 +9934,7 @@ instance).
 
 ## Try it in the demo
 
-- [Web Dashboard › toggles dark mode: a failed attempt against its last pass](https://piwitests.dev/demo/test-run-cases/830?evidence=source): The Source tab compares the failed first attempt with the test’s last passing run: in the preferences endpoints, only the failure ran the conflict handler that keeps the stored theme, and only the pass published the change; open the file to see both marked.
+- [Web Dashboard › toggles dark mode: a failed attempt against its last pass](https://piwitests.dev/demo/test-run-cases/824?evidence=source): The Source tab compares the failed first attempt with the test’s last passing run: in the preferences endpoints, only the failure ran the conflict handler that keeps the stored theme, and only the pass published the change; open the file to see both marked.
 - [Web Dashboard › toggles dark mode: a path that depends on the tests before it](https://piwitests.dev/demo/test-cases/53): Its Path variation card: in the 3 executions that started before updates the organization name finished, it ran the conflict handler, and only those failed, so its flaky root cause is order.
 
 ## Related
@@ -11086,7 +11088,7 @@ they count the test as skipped. The dashboard reads the `skip` annotation, so it
 
 ## Try it in the demo
 
-- [E2E Checkout › a cart test ended at its breakpoint](https://piwitests.dev/demo/test-run-cases/834): A run started from the editor stopped the test at its breakpoint and ended it there with End the test: Playwright skipped it, and its execution reads Ended at a stop.
+- [E2E Checkout › a cart test ended at its breakpoint](https://piwitests.dev/demo/test-run-cases/1105): A run started from the editor stopped the test at its breakpoint and ended it there with End the test: Playwright skipped it, and its execution reads Ended at a stop.
 
 ## Related
 
