@@ -2476,7 +2476,8 @@ stands: the latest run that [ran to its end](/guide/concepts#test-run) and the [
 and quarantined tests, each a link. On a wide screen (1280 px and up) the run trend chart sits beside them, on every tab. The **Filters** block under it (environment, branch, full runs only) scopes the
 header and every tab that reads run history; with nothing picked it reads the
 [default branch](./branches#the-default-branch) and [environment](./environments#default-environment), and a note counts the runs it hides,
-[your own](/guide/getting-started#_3-run-your-tests) aside, which the runs table lists all the same. Beside the
+[your own](/guide/getting-started#_3-run-your-tests) aside, which the runs table lists all the same. On the Runs tab it
+also offers **Kept runs only**, which lists the [kept runs](/operate/storage#keeping-runs-forever) alone. Beside the
 [**Quality report**](./quality-reports) and [**Import**](/guide/importing-runs) buttons, **More actions** holds Edit,
 [Test functions](./test-functions), [Selections](./test-selection), [Locators](#locators),
 [Bug reports](#bug-reports), **Schedule a quality report…**, Delete and Refresh. On a project's pages, the command
@@ -2484,7 +2485,7 @@ palette lists its tabs and the pages of this menu. The tabs:
 
 - **Runs**: the runs table, 25 to a page, under the run trend chart with its [timeline markers](./timeline-markers)
   on a narrower screen. From 1024 px up the table fills the height left and scrolls on its own, its column
-  headers in view; its toolbar holds the selection, **Kept runs only** and the pages. Select two and **Compare**
+  headers in view, and the pages below it. Select two and **Compare**
   [what changed](./run-changes) between them, or select any number, page by page, and
   [delete them](/operate/storage#storage-management). Above it wait the CI dispatches whose
   run has not reported or still runs, and your own run requests ([Waiting rows](./ci-rerun#waiting-rows)).
@@ -2707,7 +2708,7 @@ Each project has a **Default branch** setting in the **Source control** section 
 
 ## Filtering by branch
 
-On a project page, the **Filters** block carries a **branch** multi-select (the git-branch icon) next to the environment filter. It appears once any of the project's runs carries a branch. With no branch picked, the page reads the project's default branch and the runs that report no branch, like [Analytics](./analytics#branch-policy); **All branches** beside it reads every branch, and the branches you pick read exactly those. The header, the runs list, the test catalog, the failure clusters, the flaky leaderboard, the Flake Lab and the performance trends all follow it; a note under the filters counts the runs on other branches they hide. A project's [default environment](./environments#default-environment) works the same way: with no environment picked the page reads it, **All environments** reads every one, and the note counts the runs in other environments.
+On a project page, the **Filters** block carries a **branch** multi-select (the git-branch icon) next to the environment filter. It appears once any of the project's runs carries a branch. With no branch picked, the page reads the project's default branch and the runs that report no branch, like [Analytics](./analytics#branch-policy); **All branches**, at the top of the same list, reads every branch, and the branches you pick read exactly those. The header, the runs list, the test catalog, the failure clusters, the flaky leaderboard, the Flake Lab and the performance trends all follow it; a note under the filters counts the runs on other branches they hide. A project's [default environment](./environments#default-environment) works the same way: with no environment picked the page reads it, **All environments** reads every one, and the note counts the runs in other environments.
 
 The branch is an indexed column, so every project tab (the runs list included), Analytics and the MCP `list_runs` tool filter by it in the database. Runs reported before the column existed carry the branch recorded in their metadata, so old history still filters.
 
@@ -18245,7 +18246,7 @@ There are three ways to keep a run:
     PIWI_KEEP: ${{ startsWith(github.ref, 'refs/tags/') }}
 ```
 
-A kept run shows a lock next to its number in the runs table and a **Kept** mark in its header; its **Details** say who kept it, when and why. The runs table's **Kept runs only** box lists every kept run of the project, however far back. **Settings › Storage** shows how many runs are kept and how much storage their own files hold.
+A kept run shows a lock next to its number in the runs table and a **Kept** mark in its header; its **Details** say who kept it, when and why. **Kept runs only**, in a project's filters, lists every kept run, however far back. **Settings › Storage** shows how many runs are kept and how much storage their own files hold.
 
 A Project admin can **release** a run (**Release keep** in the same menus), which puts it back under retention. A kept run cannot be deleted until it is released. Scripts can keep and release runs through the API; see the [API docs](https://piwitests.dev/demo/settings/api).
 
