@@ -2320,7 +2320,8 @@ Never captured, so it cannot leak:
   selection name elements, never values or selected text. A URL fragment's credentials are masked
   (`#access_token=[masked]`).
 - **Sensitive headers.** Piwi's trace network view masks `Authorization`, `Cookie` and friends, and hides
-  credentials in request addresses, headers, bodies and [test errors](/reference/test-metadata#test-errors), server-side.
+  credentials in request addresses, headers, bodies, WebSocket messages and
+  [test errors](/reference/test-metadata#test-errors), server-side.
   Piwi stores the trace file split and compressed but with its content unchanged, so the trace viewer and a
   downloaded trace still show them.
 - **Backend logs, in production.** The [backend-log integrations](./backend-logs) emit their header only
@@ -3581,8 +3582,8 @@ With an uploaded trace (`trace: 'retain-on-failure'` or `'on-first-retry'`), the
 
 - **Source → Full stack**: the failing action's whole call stack, each frame with its source,
   dependency frames folded, Open in editor on your project's frames.
-- **Network → Full trace**: every request the page made, on a waterfall with the failing action's window shaded, with
-  timing phases, headers and a capped body preview. Sensitive headers and credentials are hidden on the server.
+- **Network → Full trace**: every request the page made, the [trace view's list](./trace-view#the-details) with the
+  failing action's window shaded. Sensitive headers and credentials are hidden on the server.
 
 ### Aria and screen snapshots
 
@@ -3697,7 +3698,9 @@ Under the page, the details of the selected action follow the selection:
   locator resolved to, the states the call waited for, its retries, what took its pointer events, the value an
   assertion last received.
 - **Console**: the pages' messages and uncaught errors, and what the test wrote to stdout and stderr.
-- **Network**: every request, with its headers, timings and body.
+- **Network**: every request with its headers, timings and body, a WebSocket's messages and its
+  [backend logs](/guide/backend-logs). Filter by text or type, sort any column, **Copy as** cURL, `fetch` or
+  Playwright, or download a masked **HAR**; your route's fulfilled, continued and aborted requests are tagged.
 - **Source**: where the test called it, each frame of its stack with the code around the line when the trace holds
   the sources, opened in your editor from its path.
 - **Attachments**: what it attached (`testInfo.attach`), with what the steps under it attached, opened from the
@@ -3710,7 +3713,8 @@ Under the page, the details of the selected action follow the selection:
 **Console** and **Network** list the whole trace; **During this action** keeps what happened while the selected
 action ran, and **In the range shown** what happened in the span the time axis is zoomed on. In a trace of several
 pages, **Page** keeps what one page logged or requested: what the test wrote, and the requests of its own API client,
-belong to no page. In **Network**, the selected action's span is shaded behind every request.
+belong to no page. In **Network**, the selected action's span is shaded, **Started by this action** keeps its
+requests, and a request links to the action it started under.
 
 Typed text and anything shaped like a secret are hidden, as everywhere in the dashboard.
 
@@ -20931,6 +20935,7 @@ after it.
 | Rule | Strength | Fires when |
 |---|---|---|
 | Failed request before the failure<br>`failed-request-before-failure` | strong | A request returned 5xx, or failed without a response (the clue names the browser's error, such as `net::ERR_CONNECTION_RESET`), in the 10 seconds before the moment of failure. |
+| Request no server answered<br>`request-answered-by-route` | medium for an error response, else weak | No server sent the response to a request that ended in the 10 seconds before the moment of failure: the test's own route fulfilled it, or a cache or a service worker served it. A 5xx answered this way is this clue, not a failed request. |
 | Slow request overlapping the failure<br>`slow-request-overlapping-failure` | medium | A request slower than `PIWI_AI_SLOW_REQUEST_MS` (default 1,500 ms) was still in flight during the failed step. |
 | Console mentions the target<br>`console-mentions-target` | strong for an error or an uncaught page error, medium for a warning | A console entry in the failure window names the failing locator or route. |
 | Dialog open at the failure<br>`dialog-open-on-failure` | strong | A browser dialog (`alert`, `confirm`, `prompt`, `beforeunload`) closed in the failure window, so it was open when the action ran. Needs Playwright 1.63 or later. |
@@ -20938,7 +20943,7 @@ after it.
 | Element renamed<br>`element-renamed` | strong | [Locator healing](/features/locator-healing) found the element under a new identity, or flagged the stored name as stale while still recommending a fix. |
 | Page structure changed near the failing locator<br>`page-structure-changed` | strong when the locator never resolved, else medium | The [page diff](/features/evidence#page-diff) against the last green sample shows the element the locator names was removed or renamed. |
 | Element present but blocked<br>`element-present-but-blocked` | strong | The call log says the element resolved but was disabled, hidden, not visible, inert or covered by another element, and the ARIA snapshot still shows it. |
-| Locator matched nothing<br>`locator-matched-nothing` | strong when [locator healing](/features/locator-healing) names, from the failure-time ARIA snapshot, the element the page had instead, else medium | The call log says the locator never found an element, and no clue says the element was renamed or removed, the page was the wrong one, a lock holder failed or a request around the failure was slow, failed or erred on the backend: a locator written wrong, as in a test being written, or an element that never showed. A crash or a failed navigation is not one. A flaky test's clue names no replacement. |
+| Locator matched nothing<br>`locator-matched-nothing` | strong when [locator healing](/features/locator-healing) names, from the failure-time ARIA snapshot, the element the page had instead, else medium | The call log says the locator never found an element, and no clue says the element was renamed or removed, the page was the wrong one, a lock holder failed or a request around the failure was slow, failed, erred on the backend or got an error no server sent: a locator written wrong, as in a test being written, or an element that never showed. A crash or a failed navigation is not one. A flaky test's clue names no replacement. |
 | Wrong page<br>`wrong-page` | strong | The page ended on a login, sign-in, auth, error, 404 or not-found route, or somewhere other than the last navigation the test asked for. The end URL comes from the captured app state, else from the last navigation step. |
 | Worker pollution<br>`worker-pollution` | medium | The previous test on the same worker failed, timed out or was interrupted. |
 | Previous lock holder failed<br>`lock-holder-failed` | strong | The execution that held the same [lock](/reference/test-metadata#test-locks) just before this test, in this run, failed or timed out. |
