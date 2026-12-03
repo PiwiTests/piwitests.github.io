@@ -3546,7 +3546,7 @@ Each difference links to its evidence tab, a request that is one of the test's [
 it. The comparison feeds the [root-cause classifier](./flaky-tests#root-cause-classification).
 
 <figure>
-  <img src="/screenshots/attempt-diff.png" alt="An execution's Attempts tab: the failed and the passed attempt, then what differed between them: an error only on the failing attempt, a request taking 1.8 s on the failing attempt against 97 ms on the passing one, a step that errored only there">
+  <img src="/screenshots/attempt-diff.png" alt="An execution's Attempts tab: the failed and the passed attempt, then what differed between them: an error only on the failing attempt, a request taking 5.4 s on the failing attempt against 97 ms on the passing one, a step that errored only there">
   <figcaption>What differed between a failing attempt and the passing retry.</figcaption>
 </figure>
 
@@ -4205,7 +4205,7 @@ owner may make the same change in the dashboard and is kept in the [write log](.
 The [live demo](https://piwitests.dev/demo/) holds an incident run, and its run simulator streams one: pick
 **Staging down** in **Simulate a test run**, and the run is flagged as it finishes.
 
-- [E2E Checkout › a run against staging while it was down](https://piwitests.dev/demo/test-runs/62): Ten of eleven tests failed navigating to staging, so the run is an environment incident: not counted, with one incident marker.
+- [E2E Checkout › a run against staging while it was down](https://piwitests.dev/demo/test-runs/62): Six of the seven tests that ran failed navigating to staging, so the run is an environment incident: not counted, with one incident marker.
 
 ## Related
 
@@ -4508,9 +4508,9 @@ median duration; `--budget` (15 minutes by default) stops it from starting anoth
 
 ```text
   control                            0/10
-  1  delay GET /api/cart 1.8 s       3/4    stopped at 3 · same error as in CI          reproduced
+  1  delay GET /api/cart 5.4 s       3/4    stopped at 3 · same error as in CI          reproduced
   2  run with admin › resets catalog 1/10   same error as in CI                         not reproduced
-Verdict: reproduced by delay GET /api/cart 1.8 s (3/4 against 0/10, p = 0.011)
+Verdict: reproduced by delay GET /api/cart 5.4 s (3/4 against 0/10, p = 0.011)
 ```
 
 ## The conditions
@@ -20951,7 +20951,7 @@ after it.
 | Timeout budget<br>`timeout-budget` | medium; weak when the failed step itself spent the time waiting for a locator that matched nothing | The failed step used at least 80 % of the test timeout, or the execution used at least 95 %. |
 | Environment changed<br>`environment-changed` | medium when the browser, channel, viewport, locale, timezone, base URL or environment label changed, else weak | The environment differs from the same test's last green run in the same environment. Tool versions and color scheme alone stay weak. |
 | Browser-specific<br>`browser-specific` | medium | The same test passed on at least one other browser in this run. |
-| Known flake suspect<br>`known-flake-suspect` | strong when a [Flake Lab](/features/flake-lab) experiment reproduced the suspect, else weak | This failure shows one of its test's [suspects](/features/flaky-tests#suspects), when it shows several, the one an experiment reproduced, else the highest ranked: a slow or failed route, a runner time zone or locale, a test alongside or just before, load or a browser. The detail gives this failure's value and the suspect's counts, and, once reproduced, the arm against its control ("3 of 4 under delay GET /api/cart 1.8 s, against 0 of 10 without"). |
+| Known flake suspect<br>`known-flake-suspect` | strong when a [Flake Lab](/features/flake-lab) experiment reproduced the suspect, else weak | This failure shows one of its test's [suspects](/features/flaky-tests#suspects), when it shows several, the one an experiment reproduced, else the highest ranked: a slow or failed route, a runner time zone or locale, a test alongside or just before, load or a browser. The detail gives this failure's value and the suspect's counts, and, once reproduced, the arm against its control ("3 of 4 under delay GET /api/cart 5.4 s, against 0 of 10 without"). |
 
 Clues are ranked by strength, then by membership of the story, then by how close they sit to the moment of failure, and
 the list is capped at eight. An earlier fix that regressed is not a clue: the execution's **Cluster** line carries it.
