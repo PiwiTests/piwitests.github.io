@@ -1978,8 +1978,8 @@ again and the retry imports it in full.
 ## Importing trace files
 
 If you kept `test-results/` from a CI job rather than a blob report, upload the `trace.zip` files inside it. Each one
-rebuilds its execution from what the trace itself recorded: the test's title and describe blocks, its spec file and
-line, its timeout, browser and viewport, its start time and duration, its steps, its browser console, and — when the
+rebuilds its execution from what the trace recorded: the test's title and describe blocks, its spec file and line, its
+timeout, browser and emulation settings, its start time and duration, its steps, its browser console, and — when the
 test failed — the error with its call log, so it clusters like any other failure. A caught action error
 (`click().catch(() => {})`) leaves it passed.
 
@@ -3468,14 +3468,13 @@ be a scheduled job. Shapes are in the [API docs](https://piwitests.dev/demo/sett
 # Failure evidence
 
 Everything Piwi captured about a failing attempt lands on one screen, the **execution page** (`/test-run-cases/:id`).
-This page covers its evidence: the card, clues, attempts, page diff and trace views. Its situation block is read on
-[Your first failure, explained](/guide/first-failure); the test's history, on the
+Its situation block is read on [Your first failure, explained](/guide/first-failure); the test's history, on the
 [test case page](#the-test-case-page) ([the two](/guide/concepts#execution)).
 
 ## One execution, diagnosis-first
 
-A failing execution reads top to bottom in one column. It opens on the **situation block** (headline, most likely
-cause, next step, cluster), described on [Your first failure, explained](/guide/first-failure).
+A failing execution reads top to bottom in one column, from the **situation block** (headline, most likely cause, next
+step, cluster).
 
 <figure>
   <img src="/screenshots/evidence-card.png" alt="The evidence card of a failing execution on its Timeline tab: the page's screencast as a Screen lane, then calls, steps, network, console and dialogs on one axis, then each step with its offset and duration, the failing click with the page at the failure">
@@ -3529,9 +3528,11 @@ and [how **Most likely** picks](/reference/clues#most-likely) among the clues, t
 
 ### Attempts
 
-When a test passed on retry, the **Attempts** tab lists every attempt (status and duration), then **what differed** between the failing and passing attempts, most diagnostic first:
+When a test passed on retry, the **Attempts** tab lists every attempt (status and duration), then **what differed**, most diagnostic first:
 
 - the **error** present on the failing attempt and gone on the pass;
+- the failed action's **call log** against the same action on the pass (element state, received value, retries), when
+  both kept a trace (`trace: 'on'`);
 - a **request**, keyed by route (`GET /api/cart/:id`), that failed (5xx or no response) on one attempt only, or took
   at least 1 s and twice as long on the failing one;
 - a **console** error, warning or page error on one attempt;
@@ -3549,7 +3550,7 @@ it. The comparison feeds the [root-cause classifier](./flaky-tests#root-cause-cl
 
 ## Page diff
 
-Where the visual diff compares pixels, the Screen tab's **Page diff** view compares *structure*: it parses the failing
+Where the visual diff compares pixels, the Screen tab's **Page diff** view compares _structure_: it parses the failing
 page's [ARIA snapshot](/guide/capture-fixtures#what-gets-captured) and the same test's last passing snapshot into trees
 and reports nodes **added**, **removed**, **renamed**, **changed** (an attribute such as `[disabled]` flipped) or
 **moved**. The element the failing locator names
@@ -3558,7 +3559,7 @@ is highlighted: a broken `getByRole('button', { name: 'Pay' })` lands on the but
 The baseline is the same test's latest passing snapshot on the same browser, preferring the same environment, then
 Playwright release, then branch. Green snapshots come from
 [sampling on pass](/guide/capture-fixtures#green-page-sampling-on-pass), about once a day per test; until one exists the
-view says why (*not captured*, *no green sample yet* or *not applicable*). The page-diff summary reaches the
+view says why (_not captured_, _no green sample yet_ or _not applicable_). The page-diff summary reaches the
 `explain_failure` [MCP tool](/features/mcp).
 
 When the trace carries [aria snapshots](#aria-and-screen-snapshots), the view adds an **in-execution** page diff
@@ -3599,9 +3600,10 @@ it carry a **derived from the trace** chip; fixture-captured data is never repla
 
 ## Trace viewer
 
-**Open trace**, atop the evidence card, opens the Playwright trace viewer; the Screen tab lists each trace with **Open trace** and **Download**. The dashboard serves the viewer at `/trace-viewer/`, so traces stay on your
-server, with or without [authentication](/operate/authentication). The hosted
-`trace.playwright.dev` can't send your session cookie, so it needs authentication off.
+**Open trace**, atop the evidence card, opens the [trace view](./trace-view); a Timeline step opens it
+[at its action](./trace-view#links-to-a-moment). Its menu keeps **Open in Playwright's trace viewer**. The dashboard serves that viewer at `/trace-viewer/`, so traces stay on your server, with or without
+[authentication](/operate/authentication). The hosted `trace.playwright.dev` can't send your session cookie: it
+needs authentication off.
 
 ## The test case page
 
@@ -3627,6 +3629,123 @@ A flaky test adds a **Flakiness** tab with its [suspects](./flaky-tests#suspects
 - [Why a card is empty](/operate/capabilities#why-a-card-is-empty): captured, not applicable or declined
 - [AI diagnosis](./ai-diagnosis): the failure explained against your diff
 - [Offline export](./offline-export): the investigation as one file
+
+<!-- https://piwitests.dev/features/trace-view -->
+
+# Trace view
+
+The trace view reads one execution's Playwright trace: every action the test ran, the page before, at the input of and
+after each one, and what each call did. **Open trace**, atop the [evidence card](./evidence), opens it at
+`/test-run-cases/:id/trace`. The **Screen** tab's list of traces also opens it, beside **Download**. Any execution with a
+trace has one, passing ones included: Playwright keeps a trace with `trace: 'on'`, `'retain-on-failure'` or
+`'on-first-retry'` (see [the reporter's configuration](/guide/reporter#basic-configuration)). The trace stays on your server, and the page reads
+it through the dashboard's own routes.
+
+<figure>
+  <img src="/screenshots/trace-view.png" alt="The trace view of a failing checkout test: the time axis with the page's screencast, the action list with the failing click selected, the page after the click with its disabled Confirming total button, and the details of the click, open on its call and its timeout">
+  <figcaption>The trace view opens on the first action that failed: the page after it, and the call that timed out.</figcaption>
+</figure>
+
+## The actions
+
+The list holds every action of the trace in the order they ran, each under the step, hook or fixture it ran in, with its
+duration. A red dot marks an action that failed, and a paperclip with a count one that attached files. The view opens on the first action that failed, whose error is the
+one Playwright reports for the test.
+
+- **Filter actions** keeps the actions whose title holds the text, case and accents ignored, with the steps they ran in.
+- **The arrow keys** move through the list once it has focus; **Home** and **End** go to its first and last action.
+- **The arrows beside the count** ("Failure 1 of 2") go to the previous or next failed action, so after a failed soft
+  assertion, the error that ended the test is one step away.
+
+## The page
+
+**Page** shows the selected action's page as the trace captured it, in one of these views:
+
+- **DOM**: the page itself, rendered read-only, with its stylesheets and images from the trace and nothing of the
+  page's own scripts run. A box marks the element the action acted on.
+- **Screenshot**: the screenshot the trace took; **View larger**, or a click on it, opens it larger. At the action's
+  input, a box marks the element it acted on and a dot where it clicked, from what Playwright 1.63 and later record.
+- **Accessibility tree**: the page's ARIA snapshot, to read or copy (**Copy tree**).
+
+The screenshots and the trees are in a trace recorded with `snapshots.screen` and `snapshots.aria` (see
+[trace snapshots](/operate/storage#trace-snapshots)). A view the trace holds nothing for is not offered.
+
+**Before**, **Action** and **After** choose the moment: before the action, at its input (an action on an element: a
+click, a fill, a hover, a check), or after it. A moment the selected action has nothing of is off: the view shows the
+nearest moment it has, and comes back to the one you chose on the next action that has it.
+
+Above the page is its address at the moment shown. In a trace of several pages, the pages open then are listed by
+browser context, the one the action ran in marked; another page selects its last action by then.
+
+With the pointer on another action, in the list or on the axis, **Page** previews that action's page and names it; the
+selection and the details stay, and the selected action's page comes back when the pointer leaves.
+
+- **Pick a locator** opens the snapshot picker on the DOM shown: click an element to get the locators that target
+  it.
+- **Open in a new tab** opens the page or the screenshot alone.
+
+## The details
+
+Under the page, the details of the selected action follow the selection:
+
+- **Call**: its title, when it started (as the time axis counts: from the failure, `t-2.5s`, or from the start of a
+  test that passed) and its duration; the first line of its error; an assertion's matcher, locator, expected and
+  received values; for any other call, its parameters; what it returned.
+- **Log**: its call log, under what the log says: the element the locator resolved to, the states the call waited
+  for, its retries, what took its pointer events, the value an assertion last received.
+- **Console**: the pages' messages and uncaught errors, and what the test wrote to stdout and stderr.
+- **Network**: every request, with its headers, timings and body.
+- **Source**: where the test called it, each frame of its stack with the code around the line when the trace holds
+  the sources, opened in your editor from its path.
+- **Attachments**: what it attached (`testInfo.attach`), with what the steps under it attached, opened from the
+  execution's files when the reporter kept them. An image and a short text show in place. The expected, actual and
+  diff images of a failed `toHaveScreenshot` show as one comparison: the **Diff**, the two images **Side by side**, or
+  one over the other behind a **Slider**.
+- **Metadata**: the Playwright version, the browser and platform, the test's timeout, how the page was emulated
+  (viewport, locale, time zone, color scheme and the rest), and what the trace holds or was recorded without.
+
+**Console** and **Network** list the whole trace; **During this action** keeps what happened while the selected
+action ran, and **In the range shown** what happened in the span the time axis is zoomed on. In **Network**, the
+selected action's span is shaded behind every request.
+
+Typed text and anything shaped like a secret are hidden, as everywhere in the dashboard.
+
+## The time axis
+
+The [Timeline](./evidence#one-execution-diagnosis-first)'s axis sits on top, over the whole test: the page's
+screencast in its Screen lane, then the calls, steps, network, console and dialogs. For a failed execution it marks the
+failure and counts every time from it (`t-2.5s`); for one that passed, it counts from the test's start (`t+0`), and
+the action list does the same.
+
+- **Selecting from the axis:** each step is joined to the trace action it ran as, by its title, its call site and when
+  it started, so a step's mark selects its own action, even in a loop. A request, a console entry or a frame of the
+  Screen lane selects the action running at that moment.
+- **Showing the selection:** the selected action's mark is outlined on the axis.
+- **Resources:** when the run sampled its workers, **Resources** adds the CPU, memory and open pages of the worker that
+  ran the test under the lanes, as on the Timeline.
+- **Zooming:** drag across the axis to zoom in, and double-click it to see the whole test again. While it is zoomed,
+  **Console** and **Network** can keep what happened in that span (**In the range shown**).
+
+## Links to a moment
+
+The address holds what the view shows: the selected action, the moment and view of its page and the details tab
+(`/test-run-cases/42/trace?action=call@13&phase=before&view=aria&tab=network`). It follows the selection, so a link
+you copy opens the view as you left it. An action's id names it for as long as the trace is kept.
+
+From the execution's evidence card, **Open trace** opens on the **Source**, **Network** or **Console** details when
+that tab shows there, and **Open in the trace view**, under each Timeline step that ran as a trace action, opens it at
+that action.
+
+## Playwright trace viewer
+
+The menu beside **Open trace** keeps **Open in Playwright's trace viewer**, and the trace view's header links to it too:
+[your instance serves it](./evidence#trace-viewer). **Download** saves the whole trace, which Playwright's own tools
+open (`npx playwright show-trace trace.zip`).
+
+## Related
+
+- [Failure evidence](./evidence): the execution's evidence card, which opens the trace view
+- [Capture fixtures](/guide/capture-fixtures): the console, network and page state the evidence card adds to a trace
 
 <!-- https://piwitests.dev/features/run-video -->
 
@@ -18893,6 +19012,12 @@ as a document with [Inspect](/features/live-inspect). What each sends and keeps 
 the trace so far**. The attempt must be traced. Where the button shows and what it needs:
 [Open the trace so far](/features/watch-running-test#open-the-trace-so-far); the desktop app's **Inspect**, which reads
 the same trace: [Desktop app runs](/features/desktop-runs#watch).
+
+### Trace view
+
+**One execution's stored trace, read in the dashboard**: every action, the page before and after each one and what
+each call did, at `/test-run-cases/:id/trace`, opened with **Open trace**. Playwright's own trace viewer, which the
+dashboard also serves, stays one entry of that button's menu: [Trace view](/features/trace-view).
 
 ### Verification
 

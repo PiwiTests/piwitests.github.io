@@ -1,0 +1,1 @@
+var e=null;function t(t,n,r={}){let i=t.currentRoute.value,a={...e?.path===i.path?e.query:i.query,...n},o={path:i.path,query:a};return e=o,t.replace({query:a,hash:r.hash}).finally(()=>{e===o&&(e=null)})}export{t};

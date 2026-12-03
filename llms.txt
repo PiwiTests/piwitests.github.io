@@ -37,6 +37,7 @@
 - [Triage a run gone red](https://piwitests.dev/recipes/mass-failure): When most of a Playwright run goes red, it is usually two or three causes, not forty bugs. Collapse the failures into clusters, rule out the environment, triage each cause once, then confirm the fix.
 - [Cut costly flakiness](https://piwitests.dev/recipes/flaky-cleanup): One afternoon to make an unreliable suite trustworthy: fix the flaky tests that cost the most, one root cause at a time, and quarantine the rest.
 - [Failure evidence](https://piwitests.dev/features/evidence): Everything captured about one failing execution on one screen: the evidence tabs, clues, attempts, the page diff and the trace-powered views.
+- [Trace view](https://piwitests.dev/features/trace-view): Read a failed Playwright test's trace in the dashboard: every action, the page before, at the input of and after each one, and what each call did.
 - [Run video](https://piwitests.dev/features/run-video): Play the videos Playwright recorded for a finished run, one test after another, beside a checklist that ticks as each test ends.
 - [Failure clusters](https://piwitests.dev/features/failure-clusters): Failures that share an error fingerprint grouped into one cluster, with an owner, a known issue, snoozing, and a verdict on whether its fix worked.
 - [Failure inbox](https://piwitests.dev/features/failure-inbox): Home's failure inbox: the open failure clusters you still owe a decision, in queues, triaged from the row, the keyboard or a bulk bar.
