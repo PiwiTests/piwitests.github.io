@@ -3573,7 +3573,7 @@ INSERT INTO files ("id", "test_run_id", "type", "subtype", "label", "path", "siz
 INSERT INTO files ("id", "test_run_id", "type", "subtype", "label", "path", "size", "created_at") VALUES (15, 93, 'report', 'html', 'HTML Report', 'reports/5/93/index.html', 571867, 1745464200);
 
 -- Failure clusters
-INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "fix_landed_run_id", "fix_landed_at", "fix_commit", "time_to_resolution_ms", "fix_verification", "announced_at", "created_at", "updated_at") VALUES (1, 1, 'e170da272412df40dc31ad909d3206f06f8e9634ea16bb5edc2af50dcc516b6b', 'Test timeout of <N>ms exceeded.', 'unknown', 'getByRole(''button'', { name: ''Pay'' })', 'Test timeout of 30000ms exceeded.
+INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "fix_landed_run_id", "fix_landed_at", "fix_commit", "time_to_resolution_ms", "fix_verification", "announced_at", "created_at", "updated_at") VALUES (1, 1, 'f59b08b63a08d06c47ca2061f3671a37013a1228da5874edb8e1f02cb19d4aa4', 'Test timeout of <N>ms exceeded.', 'timeout', 'getByRole(''button'', { name: ''Pay'' })', 'Test timeout of 30000ms exceeded.
 ---
 locator.click: Test timeout of 30000ms exceeded.
 Call log:
@@ -3591,27 +3591,27 @@ Call log:
 
     at fillPaymentDetails (tests/helpers/payment.ts:16:51)
     at tests/checkout/checkout.spec.ts:11:9', 'open', 'Root cause identified: the new payment-provider SDK delays form interactivity on loaded CI runners. A fix landed and the cluster was closed, then regressed — reopened automatically. The fix did not hold; investigating the loaded-runner path again.', 85, 109, 8, 86, 1745420460, 'demo001', 14520000, 'regressed', 1745405940, 1745405940, 1745569800);
-INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at", "declared_issues_more") VALUES (2, 1, '60f3d606dd934a07fa747752dc1a467cd87da18d167b2b7b03ec3e54a2ed6262', 'TimeoutError: locator.fill: Timeout <N>ms exceeded.', 'timeout', 'getByLabel(''Email address'')', 'TimeoutError: locator.fill: Timeout 10000ms exceeded.
+INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at", "declared_issues_more") VALUES (2, 1, '26d4fb2fa802a80247ca5f46650bc91448758b9ecc318fea5bcdbeaed850709d', 'TimeoutError: locator.fill: Timeout <N>ms exceeded.', 'timeout', 'getByLabel(''Email address'')', 'TimeoutError: locator.fill: Timeout 10000ms exceeded.
 Call log:
   - waiting for getByLabel(''Email address'')
 
     at tests/checkout/checkout.spec.ts:23:10', 'open', NULL, 70, 109, 11, 1745259180, 1745259180, 1745569800, 1);
-INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at") VALUES (3, 2, '0d7784a0ae24842a0694f2b6319b2d170e4141e325447c69c1c395cb9306f75a', 'Error: expect(received).toBe(expected) // Object.is equality', 'assertion', NULL, 'Error: expect(received).toBe(expected) // Object.is equality
+INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at") VALUES (3, 2, '0613579d709918fe62bb607378d7ecac0afb8614f38490a60096074eced00cba', 'Error: expect(received).toBe(expected) // Object.is equality', 'assertion', NULL, 'Error: expect(received).toBe(expected) // Object.is equality
 
 Expected: 200
 Received: 500
     at tests/api/auth.spec.ts:8:26', 'open', 'Investigating — the auth service returns 500 on valid logins since the auth-flow refactor. Server logs show a null dereference in the login handler; fix in review.', 81, 107, 10, 1745375100, 1745375100, 1745568240);
-INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at") VALUES (4, 2, 'a0d7a1bd1def1cf30032a455fa5320123b966aadc254bf5eb0805e695f153934', 'Error: expect(received).toContain(expected) // indexOf', 'assertion', NULL, 'Error: expect(received).toContain(expected) // indexOf
+INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at") VALUES (4, 2, 'a3659c1efabf5b9308f220c0781a3cc1e55109b24410214756e6817d50e51dfe', 'Error: expect(received).toContain(expected) // indexOf', 'assertion', NULL, 'Error: expect(received).toContain(expected) // indexOf
 
 Expected substring: "confirmed"
 Received string:    "payment_pending"
     at tests/api/orders.spec.ts:17:25', 'open', NULL, 53, 107, 12, 1745029500, 1745029500, 1745568240);
-INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at") VALUES (5, 3, '66768b83884ea10118eed036842e11cf13d99e846e700299f5d0ac469aba5ff3', 'TimeoutError: page.waitForSelector: Timeout <N>ms exceeded.', 'timeout', 'locator(''.modal.is-open'')', 'TimeoutError: page.waitForSelector: Timeout 5000ms exceeded.
+INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at") VALUES (5, 3, 'ca41b7f591c0a62a975b88e8157a0ae5a9603296fb33a0fdf5082427ff471bc5', 'TimeoutError: page.waitForSelector: Timeout <N>ms exceeded.', 'timeout', 'locator(''.modal.is-open'')', 'TimeoutError: page.waitForSelector: Timeout 5000ms exceeded.
 Call log:
   - waiting for locator(''.modal.is-open'') to be visible
 
     at tests/ui/modal.spec.ts:7:16', 'open', NULL, 34, 106, 14, 1744812900, 1744812900, 1745566860);
-INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "fix_landed_run_id", "fix_landed_at", "fix_commit", "time_to_resolution_ms", "fix_verification", "announced_at", "created_at", "updated_at") VALUES (6, 3, 'dc3c19b2c747d72f2d4e33727c63be14433a82714a4ee8b225624930564d9aef', 'Error: locator.click: Error: strict mode violation: getByRole(''button'') resolved to <N> elements:', 'strict-mode', 'getByRole(''button'')', 'Error: locator.click: Error: strict mode violation: getByRole(''button'') resolved to 3 elements:
+INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "fix_landed_run_id", "fix_landed_at", "fix_commit", "time_to_resolution_ms", "fix_verification", "announced_at", "created_at", "updated_at") VALUES (6, 3, '2c8d41d8dbe2a00c0df736fbc5db9fdbb7bb92c13f0d4c72a0e74aa2d5185bf9', 'Error: locator.click: Error: strict mode violation: getByRole(''button'') resolved to <N> elements:', 'strict-mode', 'getByRole(''button'')', 'Error: locator.click: Error: strict mode violation: getByRole(''button'') resolved to 3 elements:
     1) <button class="btn btn-primary">Primary</button> aka getByRole(''button'', { name: ''Primary'' })
     2) <button disabled class="btn btn-secondary">Disabled</button> aka getByRole(''button'', { name: ''Disabled'' })
     3) <button class="btn btn-secondary" aria-busy="true">Loading…</button> aka getByRole(''button'', { name: ''Loading…'' })
@@ -3620,12 +3620,12 @@ Call log:
   - waiting for getByRole(''button'')
 
     at tests/ui/button.spec.ts:10:37', 'ignored', 'Known issue — three buttons match the unscoped role query on the gallery page. The page intentionally demos multiple variants; the spec needs a name-scoped locator. Not an app bug.', 73, 82, 2, 87, 1745423940, 'demo006', 134340000, 'stopped-failing', 1745289600, 1745289600, 1745376000);
-INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at", "assignee") VALUES (7, 4, '3940e1629ab351d68077b2c688a8ac179015c2ce3a62efed080f297d123be5be', 'TimeoutError: page.goto: Timeout <N>ms exceeded.', 'timeout', NULL, 'TimeoutError: page.goto: Timeout 30000ms exceeded.
+INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at", "assignee") VALUES (7, 4, 'fb00e9e75b1b6fb9c3b25231b5e99a1c5d976ab7f9a059cd8a1a0c2e15144599', 'TimeoutError: page.goto: Timeout <N>ms exceeded.', 'timeout', NULL, 'TimeoutError: page.goto: Timeout 30000ms exceeded.
 Call log:
   - navigating to "https://m.shop.example.com/", waiting until "load"
 
     at tests/mobile/navigation.spec.ts:5:14', 'open', NULL, 65, 100, 8, 1745204100, 1745204100, 1745549700, 'Avery (Admin)');
-INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at") VALUES (8, 4, 'b5ec788d5d40967b5300105db80f36bf58053f67116c3f114d988537e6ad7cca', 'Error: locator.fill: Target page, context or browser has been closed', 'crash', 'getByLabel(''Delivery notes'')', 'Error: locator.fill: Target page, context or browser has been closed
+INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at") VALUES (8, 4, '7344687c4ed9d26c2b730b4397b36c669e0a8315e02e9a47cb75f0118e88871f', 'Error: locator.fill: Target page, context or browser has been closed', 'crash', 'getByLabel(''Delivery notes'')', 'Error: locator.fill: Target page, context or browser has been closed
 Call log:
   - waiting for getByLabel(''Delivery notes'')
   - locator resolved to <textarea id="delivery-notes"></textarea>
@@ -3633,7 +3633,7 @@ Call log:
   - attempting fill action
 
     at tests/mobile/forms.spec.ts:7:47', 'open', NULL, 30, 100, 8, 1744772100, 1744772100, 1745549700);
-INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "embedding", "embedding_model", "announced_at", "created_at", "updated_at", "snoozed_until", "snooze_mode") VALUES (9, 5, '1e76b7ed7fdd762aad8c200c2a5f956b279725bc7e8408414f75bd4ac1279b74', 'Error: expect(locator).toBeVisible() failed', 'assertion', 'getByRole(''button'', { name: ''Export CSV'' })', 'Error: expect(locator).toBeVisible() failed
+INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "embedding", "embedding_model", "announced_at", "created_at", "updated_at", "snoozed_until", "snooze_mode") VALUES (9, 5, 'b0b3224c8d238e00b67a7b1b5ce209451f61f57a7eb9a66e8b02be7ce33cfbf8', 'Error: expect(locator).toBeVisible() failed', 'assertion', 'getByRole(''button'', { name: ''Export CSV'' })', 'Error: expect(locator).toBeVisible() failed
 
 Locator:  getByRole(''button'', { name: ''Export CSV'' })
 Expected: [32mvisible[39m
@@ -3647,7 +3647,7 @@ Call log:
       - unexpected value "hidden"
 
     at tests/admin/reports.spec.ts:12:18', 'open', NULL, 101, 108, 2, '[0.62,0.4,0.52,0.34,0.5,0.48,0.47,0.44]', 'text-embedding-3-small#v3', 1745550600, 1745550600, 1745569020, 253370764800, 'until-recurs');
-INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "fix_landed_run_id", "fix_landed_at", "fix_commit", "time_to_resolution_ms", "fix_verification", "embedding", "embedding_model", "announced_at", "created_at", "updated_at") VALUES (10, 5, '8356307b9d1ada20f94cd2fbe917ee243c34795440d32fb9a5e4ff214237e0f3', 'Error: expect(locator).toHaveCount(expected) failed', 'assertion', 'getByRole(''row'')', 'Error: expect(locator).toHaveCount(expected) failed
+INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "fix_landed_run_id", "fix_landed_at", "fix_commit", "time_to_resolution_ms", "fix_verification", "embedding", "embedding_model", "announced_at", "created_at", "updated_at") VALUES (10, 5, '0f8bd00880981915fb583acbe37822e7e1c184da69282f4d2e05b63b04e302fc', 'Error: expect(locator).toHaveCount(expected) failed', 'assertion', 'getByRole(''row'')', 'Error: expect(locator).toHaveCount(expected) failed
 
 Locator:  getByRole(''row'')
 Expected: 26
@@ -3661,13 +3661,13 @@ Call log:
       - unexpected value "51"
 
     at tests/admin/users.spec.ts:7:44', 'open', 'Set the users API’s default page size back to 25 so the users table renders 25 rows again; verified once the count assertion turned green.', 40, 84, 8, 93, 1745464200, 'demo010', 604800000, 'diagnosis-verified', '[0.91,0.12,0.44,0.21,0.68,0.33,0.52,0.6]', 'text-embedding-3-small#v3', 1744859400, 1744859400, 1745377800);
-INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at") VALUES (11, 4, '881d1302c6540e44c1595881439aaa332624fad88dab589c0fac6383b696e4be', 'TimeoutError: locator.click: Timeout <N>ms exceeded.', 'timeout', 'getByLabel(''Delivery date'')', 'TimeoutError: locator.click: Timeout 10000ms exceeded.
+INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "announced_at", "created_at", "updated_at") VALUES (11, 4, '2e0373a61f592174028076b19c023cc87915115cff457220957fa2333de7a912', 'TimeoutError: locator.click: Timeout <N>ms exceeded.', 'timeout', 'getByLabel(''Delivery date'')', 'TimeoutError: locator.click: Timeout 10000ms exceeded.
 Call log:
   - waiting for getByLabel(''Delivery date'')
 
     at openDeliveryDatePicker (tests/helpers/delivery.ts:5:42)
     at tests/mobile/forms.spec.ts:13:11', 'open', NULL, 83, 100, 3, 1745376900, 1745376900, 1745549700);
-INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "created_at", "updated_at") VALUES (12, 1, 'fd6d797029c06a6fadda1c22b596d1d82a2db245b682021fea247676e5ad480e', 'Error: expect(locator).toHaveText(expected) failed', 'assertion', 'getByTestId(''cart-total'')', 'Error: expect(locator).toHaveText(expected) failed
+INSERT INTO failure_clusters ("id", "project_id", "fingerprint", "signature", "error_type", "selector", "sample_error", "status", "triage_note", "first_seen_run_id", "last_seen_run_id", "occurrences", "created_at", "updated_at") VALUES (12, 1, '7ecd0e34b606d1824e095ebfbdda642c1948c49547450532d0f4e4b3e5b595fe', 'Error: expect(locator).toHaveText(expected) failed', 'assertion', 'getByTestId(''cart-total'')', 'Error: expect(locator).toHaveText(expected) failed
 
 Locator:  getByTestId(''cart-total'')
 Expected: "$59.98"
