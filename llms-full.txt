@@ -3503,7 +3503,7 @@ else on **Source**; a weak clue never picks it, and it never opens on **State**.
 - **Attempts**: shown when a test ran more than once, see [below](#attempts).
 - **Screen**: the page at the failure as views (**Screenshot**, **DOM**, **Accessibility tree**, **Visual diff**,
   [**Page diff**](#page-diff), **Video**) over the trace and attachments. **DOM** renders it as recorded (field values
-  with passwords masked, scroll, dialogs, shadow DOM, iframes, focus, the mouse), with the action's target outlined. **Open in picker** finds a
+  with passwords masked, scroll, dialogs, shadow DOM, iframes, canvases from the screencast, focus, the mouse), with the action's target outlined. **Open in picker** finds a
   locator on that DOM. Enlarged, a screenshot's details give its attached name in full, with the expected result
   on a line of its own.
 - **Source**: the test source as a call stack (the line that threw, with [Debug in my editor](./debug-in-editor), plus its callers), deepened
@@ -3683,9 +3683,7 @@ another page selects its last action by then.
 With the pointer on another action, in the list or on the axis, **Page** previews that action's page and names it; the
 selection and the details stay, and the selected action's page comes back when the pointer leaves.
 
-- **Pick a locator** opens the snapshot picker on the DOM shown: click an element to get the locators that target
-  it.
-- **Open in a new tab** opens the page or the screenshot alone.
+**Open in a new tab** opens the page or the screenshot alone.
 
 ## The details
 
@@ -3697,6 +3695,7 @@ Under the page, the details of the selected action follow the selection:
 - **Log**: its call log, each line with its time since the action started, under what the log says: the element the
   locator resolved to, the states the call waited for, its retries, what took its pointer events, the value an
   assertion last received.
+- **Locator**: what a locator you type matches on the page shown ([Locators in a trace](./trace-locators)).
 - **Console**: the pages' messages and uncaught errors, and what the test wrote to stdout and stderr.
 - **Network**: every request with its headers, timings and body, a WebSocket's messages and its
   [backend logs](/guide/backend-logs). Filter by text or type, sort any column, **Copy as** cURL, `fetch` or
@@ -3762,6 +3761,66 @@ open (`npx playwright show-trace trace.zip`).
 
 - [Failure evidence](./evidence): the execution's evidence card, which opens the trace view
 - [Capture fixtures](/guide/capture-fixtures): the console, network and page state the evidence card adds to a trace
+
+<!-- https://piwitests.dev/features/trace-locators -->
+
+# Locators in a trace
+
+The [trace view](./trace-view)'s **Locator** tab looks for a locator on the page the trace captured, the way Playwright
+would look for it on that page: try a fix for a broken locator on the page it failed on, or see whether an element was
+already there before the action that waited for it.
+
+<figure>
+  <img src="/screenshots/trace-locators.png" alt="The page and details of a failing checkout test's trace view on the Locator tab: the locator getByRole('textbox') typed in its field, its four matches outlined on the checkout page above, the first one solid and the others dashed, listed by role and name, and the first one's accessibility snapshot">
+  <figcaption>Four text boxes match on the page after the click: the first one chosen, with its accessibility snapshot.</figcaption>
+</figure>
+
+## Find a locator on the page
+
+Select an action, show its page as **DOM**, and open **Locator** in the details under it.
+
+- **The field** starts with the selected action's own locator (`getByRole('button', { name: 'Pay now' })`), so the tab
+  opens on what the action looked for. Type or paste any other; **Use the action's locator** brings it back.
+- **The matches** are counted, outlined on the page and listed by their role and name, else their tag and text. The
+  chosen one is outlined solid and the page scrolls to it; the arrows, or a click in the list, choose another. A hidden
+  match is counted and listed, and not outlined. The first 50 are listed.
+- **Another moment** (**Before**, **Action**, **After**) or another action looks again on the page shown, so you can
+  see a locator match nothing before a click and one element after it.
+- **`getByTestId`** reads the test id attribute the trace recorded, as the test did (see the **Metadata** tab).
+
+The matching is Playwright's own: roles, accessible names, hidden elements, text, CSS that pierces open shadow roots,
+`filter`, `and`, `or` and `nth`, as [Piwi Picker](./extension) evaluates them on a live page. What is not a locator
+expression says so.
+
+## The accessibility snapshot
+
+Under the matches is the chosen element's accessibility snapshot, as `locator.ariaSnapshot()` writes it on that page:
+its role, name and states, its text, and what it holds. **Copy** takes it, ready for `toMatchAriaSnapshot()`.
+
+## Pick a locator
+
+**Pick a locator**, above the page, opens the snapshot picker on the DOM shown: click an element to get the locators
+that target it, ranked.
+
+## Links
+
+On the **Locator** tab, the address holds the locator
+(`/test-run-cases/42/trace?action=call@13&tab=locator&locator=getByRole('button')`), so a link you copy opens the view
+looking for it again.
+
+## Limits
+
+- **The DOM view only.** A screenshot or an accessibility tree holds no element to look in: **Show the DOM** brings
+  the page back.
+- **One document.** The page's embedded frames are rendered apart from it, so a locator that enters one
+  (`contentFrame()`, `frameLocator()`) says the frame is out of reach.
+- **The page as the trace captured it.** What the page's own scripts would have changed since is not there: the
+  snapshot runs none of them.
+
+## Related
+
+- [Trace view](./trace-view): the actions, their pages and their details
+- [Locator healing](./locator-healing): the locators Piwi ranks for a failing one
 
 <!-- https://piwitests.dev/features/run-video -->
 
