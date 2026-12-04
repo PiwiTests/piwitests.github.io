@@ -287,7 +287,7 @@ This execution is one member of a **[failure cluster](/features/failure-clusters
 
 ## Try it in the demo
 
-- [E2E Checkout › should complete checkout with credit card](https://piwitests.dev/demo/test-run-cases/1143): The Pay click times out: the situation block says since when, ties it to the quote request still in flight, and offers the diagnosed patch.
+- [E2E Checkout › should complete checkout with credit card](https://piwitests.dev/demo/test-run-cases/1159): The Pay click times out: the situation block says since when, ties it to the quote request still in flight, and offers the diagnosed patch.
 
 ## Related
 
@@ -1717,7 +1717,7 @@ the token is revoked when the turn ends. Processes are killed at the turn timeou
 
 A small package in your backend attaches to each HTTP response what the server did for that request, and the
 [capture fixtures](./capture-fixtures) read it from the response while your tests run. Nothing leaves your backend
-except in those response headers, or from the coverage endpoints of a coverage build, and only in development and test environments by default.
+but those response headers, or what a coverage build's endpoints serve, and only in development and test environments by default.
 
 | Use | What you get | ASP.NET Core | Nitro / Nuxt |
 |---|---|:---:|:---:|
@@ -1728,7 +1728,7 @@ except in those response headers, or from the coverage endpoints of a coverage b
 | [Server probes](#server-probes) | A fault injected inside the server for one request (**Experimental**) | ✓ | ✓ |
 | [Server coverage](/features/server-coverage) | Backend files, functions and lines each test ran, from a coverage build | ✓ | ✓ |
 
-**Active only in non-production environments by default.** The ASP.NET Core integration emits its headers in the Development and Test environments unless you [choose others](#choosing-the-environments); the Nitro/Nuxt integration only when `NODE_ENV` is `development` or `test`. Both honor `PIWI_TEST_LOGS_DISABLED`: set it to `true` to turn capture off anywhere, or to `false` to force capture on in a production-mode test deployment.
+**Active only in non-production environments by default.** The ASP.NET Core integration emits its headers in the Development and Test environments unless you [choose others](#choosing-the-environments); the Nitro/Nuxt integration only when `NODE_ENV` is `development` or `test`. Both honor `PIWI_TEST_LOGS_DISABLED`: set it to `true` to turn capture off, or `false` to force it on in a production-mode test deployment.
 
 ## Install
 
@@ -1904,6 +1904,10 @@ const entries = JSON.parse(gunzipSync(Buffer.from(header, 'base64')).toString('u
 
 Cap entries at a reasonable limit (50 is the default in the provided integrations) and truncate long messages to avoid bloating responses.
 
+## Try it in the demo
+
+- [API Integration › the login that answered 500](https://piwitests.dev/demo/test-run-cases/684?evidence=network): The Network tab of the failing login test: the request that failed, with the server’s logs for it.
+
 ## Related
 
 - [Capture fixtures](./capture-fixtures): the fixtures that read these headers
@@ -2050,13 +2054,6 @@ Piwi therefore matches it against the paths the project already knows: a stored 
 imported `checkout.spec.ts`. Import a blob report — or let the reporter run once — before importing traces for a
 project, and the traces will attach to the right test cases.
 
-## Trying it in the demo
-
-The [live demo](https://piwitests.dev/demo/) supports importing, and nothing you drop on it is uploaded: the archive is
-parsed and stored in your browser, so you can see your own suite in the dashboard before installing anything. Its size
-limit comes from the storage your browser has free, not from a server, and the imported data is cleared when you reset
-the demo.
-
 ## Size limits
 
 Each archive is uploaded whole, so it must fit under the server's limit — **500 MB** by default, under 2 GB in any
@@ -2074,6 +2071,15 @@ instead of failing mid-upload.
   params, and no screenshots or videos — a trace holds only itself.
 - **Administrators only.** Importing can create projects and back-dates history, so no project role grants it.
 - **One archive per request.** The page handles batching for you.
+
+## Try it in the demo
+
+The [live demo](https://piwitests.dev/demo/) supports importing, and nothing you drop on it is uploaded: the archive is
+parsed and stored in your browser, so you can see your suite in the dashboard before installing anything. Its size
+limit comes from the storage your browser has free, not from a server, and the imported data is cleared when you reset
+the demo.
+
+- [E2E Checkout › import past runs](https://piwitests.dev/demo/projects/1/import): Drop Playwright blob reports to backfill runs: the demo reads them in the browser and stores the runs.
 
 ## Related
 
@@ -2755,6 +2761,10 @@ Notification subscriptions can filter by branch and alert only on the default br
 - **Branches are a run dimension, not entities.** There is no per-branch merge-readiness verdict, branch-class gate policy, or retention by branch class.
 - **A run needs a resolvable branch.** A purely local run with no CI variables, a detached `HEAD`, and no `PIWI_BRANCH` records no branch at all, so it will not appear under any branch filter.
 
+## Try it in the demo
+
+- [E2E Checkout › runs on main, and on its other branches](https://piwitests.dev/demo/projects/1?tab=runs): The filters read main, the default branch. Pick another to see the runs of the two pull request branches or of the editor’s fix/cart-total.
+
 ## Related
 
 - [CI & sharding](/guide/ci) — how the branch and PR number are detected on each provider
@@ -2996,7 +3006,9 @@ Share links are **off by default**. Set `PIWI_SHARE_LINKS_ENABLED=true` to allow
 
 The **Share** button, the *Live dashboard links* menu item and the switches that add a link to a scheduled report or
 an issue show only while share links are enabled. The [desktop app](./desktop) never shows them, since its server has
-no public address, and neither does the [live demo](https://piwitests.dev/demo/), which runs without a server.
+no public address. The [live demo](https://piwitests.dev/demo/), which runs without a server, shows the **Share**
+button and the *Live dashboard links* item, without the report and issue switches: it lists the links seeded on a
+failure cluster and can revoke one, but creates none.
 
 ## Creating a link
 
@@ -3089,6 +3101,10 @@ the reader's address, since such a proxy fetches for many readers.
   page is never cached; the two images may be, for five minutes.
 - A share URL is a capability: anyone holding it can view the page, and it can end up in browser history or proxy
   logs like any URL. Prefer short expiries, and revoke links when an investigation closes.
+
+## Try it in the demo
+
+- [E2E Checkout › a shared investigation](https://piwitests.dev/demo/failure-clusters/2): Share lists the 30-day link the QA lead made for this cluster, opened six times, and the link with no expiry it replaced, revoked.
 
 ## Related
 - [Offline export](./offline-export) — the file to hand over when the recipient has no network path to your instance
@@ -3624,7 +3640,7 @@ A flaky test adds a **Flakiness** tab with its [suspects](./flaky-tests#suspects
 
 ## Try it in the demo
 
-- [E2E Checkout › should complete checkout with credit card](https://piwitests.dev/demo/test-run-cases/1143): Every tab of the evidence card filled: the timeline marks the failing click, the Page diff shows the Pay button renamed and disabled.
+- [E2E Checkout › should complete checkout with credit card](https://piwitests.dev/demo/test-run-cases/1159): Every tab of the evidence card filled: the timeline marks the failing click, the Page diff shows the Pay button renamed and disabled.
 
 ## Related
 
@@ -3642,10 +3658,10 @@ A flaky test adds a **Flakiness** tab with its [suspects](./flaky-tests#suspects
 
 The trace view reads one execution's Playwright trace: every action the test ran, the page before, at the input of and
 after each one, and what each call did. **Open trace**, atop the [evidence card](./evidence), opens it at
-`/test-run-cases/:id/trace`. The **Screen** tab's list of traces also opens it, beside **Download**. Any execution with a
+`/test-run-cases/:id/trace`. The **Screen** tab's trace list also opens it, beside **Download**. Any execution with a
 trace has one, passing ones included: Playwright keeps a trace with `trace: 'on'`, `'retain-on-failure'` or
-`'on-first-retry'` (see [the reporter's configuration](/guide/reporter#basic-configuration)). The trace stays on your server, and the page reads
-it through the dashboard's own routes.
+`'on-first-retry'` (see [the reporter's configuration](/guide/reporter#basic-configuration)). The trace stays on your server; the page reads
+it through the dashboard's routes.
 
 <figure>
   <img src="/screenshots/trace-view.png" alt="The trace view of a failing checkout test: the time axis with the page's screencast, the action list with the failing click selected, the page after the click with its disabled Confirming total button, and the details of the click, open on its call and its timeout">
@@ -3680,12 +3696,12 @@ The screenshots and the trees are in a trace recorded with `snapshots.screen` an
 click, a fill, a hover, a check), or after it. A moment the selected action has nothing of is off: the view shows the
 nearest moment it has, and comes back to the one you chose on the next action that has it.
 
-Above the page is its address at the moment shown: the last one the trace captured or the page navigated to by then.
+Above the page is its address at that moment: the last the trace captured or the page navigated to by then.
 In a trace of several pages, the pages open then are listed by browser context, the one the action ran in marked;
 another page selects its last action by then.
 
 With the pointer on another action, in the list or on the axis, **Page** previews that action's page and names it; the
-selection and the details stay, and the selected action's page comes back when the pointer leaves.
+selection and details stay, and its page returns when the pointer leaves.
 
 **Open in a new tab** opens the page or the screenshot alone.
 
@@ -3761,6 +3777,10 @@ The menu beside **Open trace** keeps **Open in Playwright's trace viewer**, and 
 [your instance serves it](./evidence#trace-viewer). **Download** saves the whole trace, which Playwright's own tools
 open (`npx playwright show-trace trace.zip`).
 
+## Try it in the demo
+
+- [E2E Checkout › the trace of a Pay button timeout](https://piwitests.dev/demo/test-run-cases/1159/trace): The trace of the latest failure of cluster 1: each action, the page at that moment, and the click that timed out.
+
 ## Related
 
 - [Failure evidence](./evidence): the execution's evidence card, which opens the trace view
@@ -3822,6 +3842,10 @@ looking for it again.
 - **The page as the trace captured it.** What the page's own scripts would have changed since is not there: the
   snapshot runs none of them.
 
+## Try it in the demo
+
+- [E2E Checkout › a locator on the Pay timeout’s page](https://piwitests.dev/demo/test-run-cases/1159/trace?tab=locator&locator=getByRole('textbox')): The Locator tab of the Pay timeout’s trace: getByRole('textbox') outlines the checkout page’s four fields, with the first one’s accessibility snapshot.
+
 ## Related
 
 - [Trace view](./trace-view): the actions, their pages and their details
@@ -3860,7 +3884,7 @@ evidence the [capture fixtures](/guide/capture-fixtures) record outside the trac
 **Import into a project**, in the header, hands the file to that project's
 [import page](/guide/importing-runs#importing-trace-files), which stores it as an execution with its trace.
 
-In the [live demo](/guide/importing-runs#trying-it-in-the-demo), a trace imported there opens in the trace view too,
+In the [live demo](/guide/importing-runs#try-it-in-the-demo), a trace imported there opens in the trace view too,
 read from your browser's storage.
 
 ## A running test
@@ -3872,6 +3896,10 @@ and arguments, the events and the requests. The page at each call is Inspect's, 
 Inspect stays open on the worker while the view shows. The screenshots, trees, screencast and response bodies wait for
 the stored trace, once the test ends. When the test ends, the view keeps what it last read; a trace past 96 MB so far
 opens in Playwright's trace viewer instead (**Open the trace so far**).
+
+## Try it in the demo
+
+- [Open a trace file](https://piwitests.dev/demo/trace): Drop a trace.zip from your machine, or choose it: your browser reads it, and nothing is uploaded.
 
 ## Related
 
@@ -3970,6 +3998,10 @@ options to record every test. Playwright 1.61 adds `retain-on-first-failure`, `o
 `retain-on-failure-and-retries`, for a video of the first failure or of the retries alone, and 1.64 an `fps` option
 (`video: { mode: 'retain-on-failure', fps: 30 }`) for smoother animations and scrolling, at more CPU. Videos can be
 large, so read [storage cleanup](/operate/storage#storage-management) first.
+
+## Try it in the demo
+
+- [E2E Checkout › the videos of its latest run](https://piwitests.dev/demo/test-runs/112?tab=video): The Video tab of the latest checkout run, which failed: the Pay timeout’s recording, and two short passing tests’ on their own worker lanes.
 
 ## Related
 
@@ -4192,6 +4224,10 @@ Resolve, ignore, snooze and assign on one row can be undone for a few seconds. A
 Over the [MCP server](/features/mcp), `list_open_clusters` takes the same `queue`, and each triage action has a
 [tool](/reference/mcp-tools): `triage_cluster`, `decide_merge_suggestion`, `link_issue` and `unlink_issue`.
 
+## Try it in the demo
+
+- [Home › the failure inbox](https://piwitests.dev/demo/): The open failure clusters of every project, waiting for triage, one of them assigned to you; a snoozed one stays out until it fails again.
+
 ## Related
 
 - [Failure clusters](./failure-clusters): how failures are grouped, the cluster page, and whether the fix worked
@@ -4407,6 +4443,10 @@ On Windows, `LANG` changes the locale of neither Node.js nor the browser, and a 
 PowerShell command reproduces neither reliably: set `use.timezoneId` and `use.locale` in the Playwright config
 instead.
 [Fails on CI, passes locally](/recipes/fails-on-ci) walks through it from the run page to the fix.
+
+## Try it in the demo
+
+- [Web Dashboard › a run on two shards in two time zones](https://piwitests.dev/demo/test-runs/75): The run’s environment names the runner of each shard: the second ran in America/New_York, which the run marks as differing between shards.
 
 ## Related
 
@@ -6436,7 +6476,7 @@ Servers and child processes are placed by wrapping Node's `listen` and `spawn` i
 
 The [live demo](https://piwitests.dev/demo/) holds a leaky run, and its run simulator replays one: pick **Leaky run**.
 
-- [Web Dashboard › the newest run’s Resources tab](https://piwitests.dev/demo/test-runs/108?tab=resources): A login fixture leaves a context open per test: each worker’s open pages climb test after test, and the machine runs short of CPU.
+- [Web Dashboard › the newest run’s Resources tab](https://piwitests.dev/demo/test-runs/111?tab=resources): A login fixture leaves a context open per test: each worker’s open pages climb test after test, and the machine runs short of CPU.
 
 ## Related
 
@@ -6615,7 +6655,7 @@ Turn it off, with the resource ledger, through `captureResources: false` (or `PI
 
 The [live demo](https://piwitests.dev/demo/) holds a leaky run whose machine runs short of CPU and memory.
 
-- [Web Dashboard › the newest run’s Timeline tab](https://piwitests.dev/demo/test-runs/108?tab=timeline): Above the worker rows, the machine’s CPU and the run’s memory climb with the pages its login fixture leaves open; the line under the pointer gives their values at each moment.
+- [Web Dashboard › the newest run’s Timeline tab](https://piwitests.dev/demo/test-runs/111?tab=timeline): Above the worker rows, the machine’s CPU and the run’s memory climb with the pages its login fixture leaves open; the line under the pointer gives their values at each moment.
 
 ## Related
 
@@ -6991,6 +7031,10 @@ has no page, and counts on every page.
 - **Matching is by chain text.** Two different chains that happen to resolve to the same element count separately. The counts tell you where to look, not that a test will break. To match on the element itself, open the page and use the extension's [Tested elements](./tested-elements), which evaluates every chain there.
 - **The index fills itself.** New runs are indexed as they arrive. When the server starts, it indexes each project's stored history once: for every test, Playwright project and branch, the latest passed execution, or the latest one when none passed. The rebuild endpoint empties a project's index and indexes its stored history again, which also splits by branch the uses indexed before branches were recorded (until then they count as the default branch's): see the [API docs](https://piwitests.dev/demo/settings/api), or `/settings/api` on your own instance.
 
+## Try it in the demo
+
+- [E2E Checkout › the locators its tests use](https://piwitests.dev/demo/projects/1/locators): Every locator the checkout’s tests use on main, each with the tests and the call sites that use it.
+
 ## Related
 
 - [Tested elements](./tested-elements): the elements your tests reach, on the page itself
@@ -7133,8 +7177,8 @@ The same plan is reachable three ways:
 
 - **On the cluster and execution pages**: the [**Next**](#the-next-step) line, and the
   [**More ways to fix**](#more-ways-to-fix) toolbox, with a **Copy as Markdown** action for a ticket.
-- **As Markdown**: the REST API returns the same rendering as plain text, so an export or a script can drop it straight into an issue (see the [API docs](https://piwitests.dev/demo/settings/api)).
-- **For agents** — the `get_fix_plan` [MCP tool](/reference/mcp-tools#get_fix_plan) returns the structured plan, so a coding agent gets in one call what a person reads on the card.
+- **As Markdown**: the REST API returns the same rendering as plain text, so a script can drop it into an issue (see the [API docs](https://piwitests.dev/demo/settings/api)).
+- **For agents** — the `get_fix_plan` [MCP tool](/reference/mcp-tools#get_fix_plan) returns the structured plan, so an agent gets in one call what a person reads.
 
 The plan also names one Playwright command for the affected tests, by file and title in the projects they failed in, so a moved line still matches; the bisect and every re-run use the same tests, and Piwi records the fix once they pass. A test whose file path or title a command cannot name, when the others need the filter it lacks, is listed under the command as left out: run it yourself.
 
@@ -7199,6 +7243,10 @@ An open cluster often isn't new — the same failure, or one close to it, was fi
 A match is scored deterministically (the same fingerprint family: error kind, masked message, masked locator; the same failing locator; the same spec file or test), and, when an [embedding model](/guide/ai-provider#model-roles) stored vectors for both clusters with the same model, by their similarity too; no model is called. The top three matches are shown, each with **when** it was resolved, the **commit** that fixed it (linked when the repository host is known), **how long** it stayed open, the triage note, the earlier diagnosis and its thumbs feedback (a diagnosis rated unhelpful shows only the thumbs-down, never its text), and one short reason it matched ("same error and locator", "same spec, similar message (0.91)"); the Markdown export and the MCP tool also name its owner. Nothing matches → the section renders nothing, no empty-state noise.
 
 **Apply the same triage** adds the earlier cluster's triage note below the open one's, prefixed `Same as cluster #N:` so the history reads as an intentional reuse; the lines already in the note stay, those Piwi added since the page loaded included. It never changes the open cluster's status — a new cluster is never marked resolved just because an old one was. The same top match is fed to the AI diagnosis as a *Previously fixed similar failure* clue, so the model can reuse a known fix rather than re-derive it.
+
+## Try it in the demo
+
+- [E2E Checkout › the next step on the Pay button timeout](https://piwitests.dev/demo/failure-clusters/1): The cluster’s Next line, and More ways to fix, whose plan copies as Markdown for a ticket.
 
 ## Related
 
@@ -7290,6 +7338,10 @@ Settings → Auto-heal (administrator only):
   recorded no `defaultBranch` in its metadata.
 - Retries use progressive backoff and record the provider's own error on the action, so a failure is visible rather
   than silent.
+
+## Try it in the demo
+
+- [E2E Checkout › a broken locator with its heal pull request](https://piwitests.dev/demo/test-run-cases/1161): The locator healing card proposes the anchored email field and links the auto-heal pull request already open for this call site.
 
 ## Related
 
@@ -7427,7 +7479,7 @@ A re-run sends each test's `file:line` from its latest failure and the projects 
 the branch of the run it comes from. The **Re-run in CI** next step, and a Flake Lab one, open the dialog on CI.
 
 CI is **off by default**: a project starts it through the [CI actions](./ci-actions) of its **Settings**, each saying
-where Piwi starts CI and what it sends. The dialog, MCP and the API can name another action than the default, a branch
+where Piwi starts CI and what it sends. The dialog, MCP and the API can name another action, a branch
 and a value for each choice input.
 
 CI shows to people with [`run:control`](/operate/project-access#what-each-role-can-do) once an action that takes the
@@ -7555,6 +7607,10 @@ jobs:
 - The demo runs only CI server actions: it records a dispatch without sending it, so its follow-up and its row in the
   runs list keep waiting for the run, and its Check answers as a job that declares the default parameters.
 
+## Try it in the demo
+
+- [UI Components › a re-run in CI that passed](https://piwitests.dev/demo/failure-clusters/6): The cluster’s last re-run in CI: started two hours after its fix landed, answered by a one-test run that passed.
+
 ## Related
 
 - [CI actions](./ci-actions): the workflows, pipelines and jobs a dispatch goes to
@@ -7568,9 +7624,9 @@ jobs:
 
 # CI actions
 
-A CI action is a named way for a project to start CI: the run button's [Re-run in CI](./ci-rerun) and the MCP tool
+A CI action is a named way to start CI: the run button's [Re-run in CI](./ci-rerun) and the MCP tool
 `rerun_cluster_in_ci` go through one. They are **off by default** and set per project in the **CI** section of the
-project's **Settings** tab (under Integrations, beside **Issue tracker**).
+project's **Settings** tab.
 
 ## What an action has
 
@@ -7781,6 +7837,10 @@ base URL's root. A CI server is reached over `https`; over `http` or on a privat
 it is the host and port of `PIWI_CI_SERVER_URL` or is listed in `PIWI_CI_SERVER_HOSTS` (the desktop app reaches any
 address). See the [configuration reference](/reference/configuration).
 
+## Try it in the demo
+
+- [API Integration › its CI actions](https://piwitests.dev/demo/projects/2?tab=settings&section=ci): Its four CI actions, from Re-run failed tests to Nightly · in your name: what each starts in CI and what it sends.
+
 ## Related
 
 - [Re-run in CI](./ci-rerun): the run button and dialog that dispatch an action, and how its run is matched
@@ -7899,6 +7959,10 @@ judged. Any other reader of the project gets the verdict only: nothing is stored
   of the merge, the override also counts as an escape past the gate.
 
 The pull-request comment reports a run's failures; it never blocks a merge. The gate does.
+
+## Try it in the demo
+
+- [Analytics › what the merge gate caught](https://piwitests.dev/demo/analytics): Hand-back outcomes: the gate failed two pull request runs, one pull request was merged anyway, and the failure it caught came back on main.
 
 ## Related
 
@@ -8371,6 +8435,10 @@ among its links, as the key, and removing the link there does not delete anythin
 - If you would rather have Zephyr own the test run, Playwright's built-in `junit` reporter writes a file Zephyr Scale
   can import itself. Use one or the other for a project, not both, or the results are recorded twice.
 
+## Try it in the demo
+
+- [E2E Checkout › bound to Zephyr Scale](https://piwitests.dev/demo/projects/1?tab=settings&section=test-management): The project bound to the demo’s Zephyr Scale connection in dry run, with the cases of its catalog.
+
 ## Related
 
 - [Zephyr Scale Cloud](/operate/zephyr-scale): connect it, bind a project and read the test case catalog
@@ -8382,11 +8450,11 @@ among its links, as the key, and removing the link there does not delete anythin
 
 # Test selections
 
-A **selection** is a named subset of your suite that Piwi resolves from the run history it already keeps, then hands
-back as a command you can run. Instead of a `@smoke` tag convention and a grep pattern in a CI file that drift apart,
+A **selection** is a named subset of your suite that Piwi resolves from its run history and hands
+back as a command to run. Instead of a `@smoke` tag convention and a grep pattern in a CI file that drift apart,
 you describe the subset once ("critical tests, under 15 s each, not quarantined") and `piwi run` turns it into the
 tests to run. A selection is resolved on demand, never frozen, so a renamed file or a newly flaky test is reflected
-the next time you resolve it.
+at its next resolution.
 
 ## Run one
 
@@ -8556,6 +8624,10 @@ Coverage here means the routes a test was _seen_ to hit on recent runs, not inst
   what tests were seen to run (frames, code reach, recorded coverage), never a build-time dependency graph.
 - **Not a way to hide failures.** [Quarantine](/features/flaky-tests) decides a test's verdict; a selection only decides whether
   it runs. The full suite stays your reference; selections are for the fast loops in between.
+
+## Try it in the demo
+
+- [E2E Checkout › the Smoke tests selection](https://piwitests.dev/demo/projects/1/selections): Smoke tests, a selection saved for the project, with the tests it matches today.
 
 ## Related
 
@@ -8747,6 +8819,10 @@ An editor follows one project per folder: the one with the lowest id.
   command, and tells an agent to set them.
 - Listing the tests of a config for the editors' test tree sets no variable.
 
+## Try it in the demo
+
+- [API Integration › its run variables](https://piwitests.dev/demo/projects/2?tab=settings&section=run-variables): TENANT=acme, set on every run Piwi starts for the project and in every command it gives to copy.
+
 ## Related
 
 - [Environments](./environments)
@@ -8836,8 +8912,8 @@ Where you pick it:
 - **[Run on my machine](./run-on-my-machine)**: the request's window offers the same picker, and the app's
   confirmation names the environment and lists its variables.
 - **[The desktop app](./desktop)**: its runs offer the environments of the project the folder is linked to. A folder
-  also linked to a project of a team instance offers that project's environments too, read from that instance at
-  each run, never kept on the machine.
+  also linked to a team instance's project offers that project's environments, read from the instance at each run, never kept
+  locally.
 - **[The editors](./editors)**: VS Code and JetBrains run with the environment picked for the workspace folder. The
   editors' **Allow** question covers each new set of values, an environment's included.
 
@@ -8922,7 +8998,7 @@ These rules govern what Piwi starts. A command you type in a terminal stays your
 ## Copy from another project
 
 **Copy from another project**, in **Project → Settings → Environments**, copies the declared environments of a project
-you can read into one you manage: every field, at the end of its list. An environment whose key or one of its aliases
+you can read into one you manage: every field, at its list's end. An environment whose key or one of its aliases
 the project already names is left as it is, and listed. Nothing links a copy to its source: a value that differs per
 project, such as a tenant's `BASE_URL`, is edited on each copy.
 
@@ -8942,6 +9018,10 @@ The run page names the run's environment, and says when the run may not have tes
 - Each project has its own environments: a Staging in two projects is two records, kept apart.
 - A filter (notifications, issue automation, test management) keeps keys and `*` patterns, matched against a run's
   environment key and aliases.
+
+## Try it in the demo
+
+- [E2E Checkout › its environments](https://piwitests.dev/demo/projects/1?tab=settings&section=environments): Local, Integration, Staging and Production as the project declares them, and preview, discovered from a run’s label.
 
 ## Related
 
@@ -9024,6 +9104,10 @@ commits and application versions its recent runs ran against, each with where th
 - A deployed commit from a deploy marker is the commit posted, not proof of what the servers run: a server that reports
   its own wins over the marker.
 - Bisect never walks the history of an application kept in another repository.
+
+## Try it in the demo
+
+- [E2E Checkout › the deploys of Staging](https://piwitests.dev/demo/projects/1?tab=settings&section=environments): Staging, the environment its CI runs test, with the deploys its pipeline posted and the commit each shipped.
 
 ## Related
 
@@ -9122,6 +9206,10 @@ reports are merged by `merge-reports` claims no plan, so its reuse is not record
 </figure>
 
 Commands: [`plan`](/reference/cli#plan). Design record: [pass reuse](https://github.com/PiwiTests/piwi/blob/main/proposals/pass-reuse.md).
+
+## Try it in the demo
+
+- [Web Dashboard › its pass reuse forecast](https://piwitests.dev/demo/projects/5/selections): The test time its recent runs spent re-running code an earlier pass had run unchanged, on main and on its other branches.
 
 ## Related
 
@@ -9428,6 +9516,10 @@ jobs uploaded their reports.
 - **Ten files listed.** The comment names at most ten files per list and counts the rest.
 - **A deployed environment.** A run against one reached the [deployed](/features/deployed-environments) application's
   lines: when its deployed commit is not the change's head, or is unknown, the section says so.
+
+## Try it in the demo
+
+- [E2E Checkout › a pull request’s change no test reached](https://piwitests.dev/demo/projects/1?tab=gaps&gapPr=418): Pull request #418 changed src/api/orders.post.ts and no test reached it; its change to src/api/cart.ts was reached by its second run.
 
 ## Related
 
@@ -10185,7 +10277,7 @@ instance).
 
 ## Try it in the demo
 
-- [Web Dashboard › toggles dark mode: a failed attempt against its last pass](https://piwitests.dev/demo/test-run-cases/1106?evidence=source): The Source tab compares the failed first attempt with the test’s last passing run: in the preferences endpoints, only the failure ran the conflict handler that keeps the stored theme, and only the pass published the change; open the file to see both marked.
+- [Web Dashboard › toggles dark mode: a failed attempt against its last pass](https://piwitests.dev/demo/test-run-cases/1117?evidence=source): The Source tab compares the failed first attempt with the test’s last passing run: in the preferences endpoints, only the failure ran the conflict handler that keeps the stored theme, and only the pass published the change; open the file to see both marked.
 - [Web Dashboard › toggles dark mode: a path that depends on the tests before it](https://piwitests.dev/demo/test-cases/53): Its Path variation card: in the 3 executions that started before updates the organization name finished, it ran the conflict handler, and only those failed, so its flaky root cause is order.
 
 ## Related
@@ -10400,7 +10492,7 @@ It means the tests that match **today**, with their whole history. The widgets t
 stored executions, final attempt per test, browser and `--repeat-each` repetition, so they reach back only
 as far as retention keeps runs. A widget that cannot narrow (the failure clusters) says so above its card.
 
-With one project in scope, *Save as selection* stores the tags as a selection you can run with
+With one project in scope, *Save as selection* stores the tags as a selection to run with
 `piwi run <key>`.
 
 ### Sharing a view
@@ -10481,6 +10573,10 @@ Each one is optional. Over the period an analytics dashboard shows, a target is 
 
 A weekly target (wasted CI minutes) is scaled to the length of the period, so a 30-day period is checked
 against about four weeks of it.
+
+## Try it in the demo
+
+- [Analytics › every project over 30 days](https://piwitests.dev/demo/analytics): Pass rate, flakiness, failure clusters and hand-back outcomes across the five demo projects.
 
 ## Related
 
@@ -10634,6 +10730,10 @@ reason on the Quality reports page, until their owner picks another dashboard.
 The [MCP server](./mcp) has `list_dashboards` and `get_dashboard`, which returns every widget's data,
 the JSON the page renders, over the dashboard's scope; each key you pass replaces the dashboard's.
 
+## Try it in the demo
+
+- [Analytics › the Checkout team dashboard](https://piwitests.dev/demo/analytics/d/1): A saved dashboard shared with every signed-in user, its widgets scoped to the checkout.
+
 ## Related
 - [Analytics](./analytics): the scope, the periods and the widgets of Overview
 - [Quality reports](./quality-reports): a dashboard as a document, on a schedule
@@ -10785,6 +10885,10 @@ the *Quality report* and *Schedule…* actions and the *Quality reports* page, a
 the MCP tools; the analytics page and the metric tools stay, since analytics is core. A schedule or a
 snapshot counts as use, so the capability stays on while one exists: delete them first.
 
+## Try it in the demo
+
+- [Quality reports › the weekly schedule and its snapshots](https://piwitests.dev/demo/reports): The weekly engineering report, mailed to the account email and the QA team, and three snapshots: the last weekly one, an executive report and E2E Checkout’s own.
+
 ## Related
 
 - [Analytics](./analytics): the same metrics, explored on the page
@@ -10905,6 +11009,10 @@ deployed environment's passes stand in only for runs against the commit deployed
 
 Markers can also be managed through the REST API. See the interactive [API docs](https://piwitests.dev/demo/settings/api) for request and response shapes.
 
+## Try it in the demo
+
+- [E2E Checkout › markers on the runs chart](https://piwitests.dev/demo/projects/1?tab=runs): Staging deploys, the releases, a runner image change and the environment incident, on the chart of its runs.
+
 ## Related
 
 - [Regression or flake?](/recipes/regression-or-flaky): correlating a failure with a deploy
@@ -10937,7 +11045,7 @@ once its owner verified it. With authentication off, the instance is single-tena
 their own, and administrators can add global ones.
 
 <figure>
-  <img src="/screenshots/notifications.png" alt="Settings, Notifications: the SMTP status with the environment variables to set, a Slack channel, and its subscription to project 1's failed runs and new clusters">
+  <img src="/screenshots/notifications.png" alt="Settings, Notifications: the SMTP status with the environment variables to set, a Slack channel and the QA team's email, and three subscriptions: project 1's failed runs and new clusters on Slack, a daily digest of every project's clusters, and project 5's failed runs on the default branch, flakiness spikes and fixes">
   <figcaption><strong>Settings → Notifications</strong>: email delivery, the channels, and what each one is subscribed to.</figcaption>
 </figure>
 
@@ -10959,7 +11067,7 @@ fires no run event and no new-cluster, fixed, regressed, flakiness or performanc
 
 Sends native OS notifications to any open Piwi tab, even in the background, through the [Notifications API](https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API); grant permission when prompted.
 
-- **With authentication**: create a channel of type `browser` in **Settings → Notifications** and subscribe it to events; the stream then delivers exactly the events and projects your subscriptions cover.
+- **With authentication**: create a channel of type `browser` in **Settings → Notifications** and subscribe it to events; the stream delivers the events and projects your subscriptions cover.
 - **Without authentication**: no channel is needed; the **bell** on each project page stores per-browser preferences (a cookie) for which events raise notifications.
 - **In the [desktop app](./desktop)**: on with no setup for failed runs and environment incidents; a project's bell changes them. On Windows and Linux, a click on one opens what it is about (on Windows, while the toast shows).
 
@@ -10968,7 +11076,7 @@ notifications**.
 
 ### Email
 
-Requires SMTP (see below). Sends to a destination address; [what each email shows](/reference/notification-events#emails). With authentication on, each user with an account email also gets an automatic **Account email** channel.
+Requires SMTP (see below). Sends to an address; [what each email shows](/reference/notification-events#emails). With authentication on, each user with an account email also gets an automatic **Account email** channel.
 
 ### Slack
 
@@ -11009,7 +11117,7 @@ The body, its fields and how to verify the signature are in
 
 ### Reaching the person who fixed it
 
-`cluster.fixed` and `cluster.regressed` resolve the fixing commit's author through the SCM provider, which for a private repository needs an [SCM credential](/guide/source-control) (for a regression, the author of the fix that did not hold). On top of the normal subscription routing, the event is then delivered to that person directly, when the commit's email belongs to a registered Piwi user who can open the project:
+`cluster.fixed` and `cluster.regressed` resolve the fixing commit's author through the SCM provider, which for a private repository needs an [SCM credential](/guide/source-control) (for a regression, the author of the fix that did not hold). Beyond the subscriptions, the event also goes to that person directly, when the commit's email belongs to a registered Piwi user who can open the project:
 
 - **Email**, through the same outbox, when SMTP is configured. The mail goes to that user's account email, never to the raw commit address, so a fix by an outside contributor never becomes a mail to a stranger.
 - **A browser notification** for that user, delivered even when they have no matching subscription.
@@ -11070,6 +11178,10 @@ Send a test email from **Settings → Notifications** to confirm delivery.
 - **A browser channel needs an open tab.** Nothing reaches a closed browser; the
   [desktop app](./desktop) shows OS notifications while its window is in the background.
 - **Email needs SMTP**, set through environment variables only.
+
+## Try it in the demo
+
+- [Settings › notification channels and subscriptions](https://piwitests.dev/demo/settings/notifications): A Slack channel and the QA team’s mailbox, subscribed to E2E Checkout’s failures on main, a morning digest of every project’s new clusters, and Web Dashboard’s flakiness.
 
 ## Related
 
@@ -11339,7 +11451,7 @@ they count the test as skipped. The dashboard reads the `skip` annotation, so it
 
 ## Try it in the demo
 
-- [E2E Checkout › a cart test ended at its breakpoint](https://piwitests.dev/demo/test-run-cases/1108): A run started from the editor stopped the test at its breakpoint and ended it there with End the test: Playwright skipped it, and its execution reads Ended at a stop.
+- [E2E Checkout › a cart test ended at its breakpoint](https://piwitests.dev/demo/test-run-cases/1124): A run started from the editor stopped the test at its breakpoint and ended it there with End the test: Playwright skipped it, and its execution reads Ended at a stop.
 
 ## Related
 
@@ -14825,6 +14937,10 @@ The [MCP server](./mcp) has `list_bug_reports`, `get_bug_report` (the steps in w
 and the reproductions), `render_steps`, which writes a report's failing test, or any steps file's, and
 `set_bug_report_status`, which dismisses, reopens or closes a report.
 
+## Try it in the demo
+
+- [E2E Checkout › its bug reports](https://piwitests.dev/demo/projects/1/bug-reports): Two bug reports recorded with Piwi Picker: one still open, and one fixed without a regression test.
+
 ## Related
 
 - [Record a bug report](./report-a-bug): recording a report in Piwi Picker
@@ -16312,6 +16428,10 @@ Extraction is deliberately conservative. A function that branches on its argumen
 - **Against the current page**, the [extension](./extension) popup's **Test functions** checklist scores every function in the active project's catalog: **Ready to use here** (every step finds one element), **Partly found here**, or **Not on this page**.
 - **In the Test Map**, a method or helper on a page the suite reaches that no test runs is a *catalog method, no test calls* [scenario gap](./scenario-gaps): the cheapest test to add, since its steps exist. A step whose target comes from a parameter names no element, so a function whose every target does gets no verdict. See [Gap detectors](/reference/gap-detectors).
 
+## Try it in the demo
+
+- [E2E Checkout › its payment helper](https://piwitests.dev/demo/projects/1/test-functions): fillPaymentDetails, found by a scan of the spec helpers, with the four steps a recorded test is matched against.
+
 ## Related
 
 - [Browser extension](./extension) — records against the catalog and consumes it
@@ -17370,7 +17490,7 @@ there, or none to remove it.
 - **Every change saves at once.** A change the server refuses is rolled back and reported.
 - **Inherited roles show faint.** A role a user holds only through a group or All projects appears faint, and its
   tooltip names its source.
-- **All projects** also covers projects created later. Removing a role there leaves the per-project roles as they were.
+- Removing a role on **All projects** leaves the per-project roles as they were.
 - **Administrators** can do everything everywhere, so their row is locked.
 - **Hovering or focusing a cell highlights its row and column.** Tab enters the grid as one stop, the arrow keys move
   between cells, and Space or Enter opens the role selector.
@@ -17392,9 +17512,13 @@ or change anything. Grant it on All projects when CI should create
 projects from a new project name, else on the projects it reports to. A CI account that the upgrade to project
 roles made a Maintainer narrows the same way.
 
-> **Try it in the demo:** the [live demo](https://piwitests.dev/demo/) ships with seeded identities, from an
-> administrator to a viewer. Switch between them with the **Acting as** picker in the demo banner and watch the
-> projects and actions change. See [UI overview → Live demo](/features/ui-overview#live-demo).
+## Try it in the demo
+
+The [live demo](https://piwitests.dev/demo/) ships with seeded identities, from an administrator to a viewer. Switch
+between them with the **Acting as** picker in the demo banner and watch the projects and actions change
+([UI overview → Live demo](/features/ui-overview#live-demo)).
+
+- [Settings › people and their roles](https://piwitests.dev/demo/settings/users): The demo’s people, the groups they belong to and the role each holds, on every project or on one.
 
 ## Related
 
@@ -17529,6 +17653,10 @@ uses the session for every request of the run; the global setup step signs in on
 registers the run. A sign-in that fails while the dashboard is down is tried again with the stream. API keys are still
 preferred for CI: they need no sign-in round-trip, and each one can be revoked on its own.
 
+## Try it in the demo
+
+- [Settings › Account › API keys](https://piwitests.dev/demo/settings/account): The key the desktop app on a laptop connects with: what it may do, and when it was last used.
+
 ## Related
 
 - [Authentication](./authentication): turning sign-in on, instance roles and user management
@@ -17620,6 +17748,10 @@ them forever ([configuration reference](/reference/configuration#piwi-retention-
   created by its first run's upload are not.
 - **A failure to record an event never undoes the change.** It is written once the change is made, and a failure to
   write it is logged in the server's output.
+
+## Try it in the demo
+
+- [Settings › the audit log](https://piwitests.dev/demo/settings/audit-log): Who did what on the instance: sign-ins, the people and groups created, the roles changed, a credential and an API key saved.
 
 ## Related
 
@@ -17945,6 +18077,10 @@ the fixtures ran and found nothing; otherwise one footer line names the missing 
 applies: **captured, nothing happened**, **not applicable** (backend logs need a
 [backend integration](/guide/backend-logs)), or **declined** for this project
 ([Declining a capability](#declining-a-capability)). The AI diagnosis's **Data coverage** block uses the same words.
+
+## Try it in the demo
+
+- [Settings › the capabilities in use](https://piwitests.dev/demo/settings/capabilities): What the instance has switched on, detected from its data: each optional capability, and how to turn on one that is off.
 
 ## Related
 
@@ -18450,10 +18586,10 @@ PIWI_S3_SECRET_ACCESS_KEY=your-r2-secret-key
 
 ## Storage management
 
-The **Settings › Storage** page (`/settings/storage`) provides administrators with:
+**Settings › Storage** (`/settings/storage`) gives administrators:
 
 - **Storage analysis** — total storage and file count, the projects that take the most, a breakdown by file kind, growth over time, and the on-disk size (local only), which also surfaces untracked files left on disk.
-- **Cleanup** — permanently delete all test runs older than a configurable number of days (7, 14, 30, 60, 90, 180, or 365 days). [Kept runs](#keeping-runs-forever) are skipped, and so are each project's newest runs when `PIWI_RETENTION_MIN_RUNS` is set. A confirmation dialog is shown before any data is deleted, and the result says how many runs were skipped.
+- **Cleanup** — permanently delete all test runs older than a configurable number of days (7, 14, 30, 60, 90, 180, or 365 days). [Kept runs](#keeping-runs-forever) are skipped, and so are each project's newest runs when `PIWI_RETENTION_MIN_RUNS` is set. A dialog confirms before deleting, and the result says how many runs were skipped.
 
 <figure>
   <img src="/screenshots/storage-analysis.png" alt="Settings, Storage: the total storage and its growth, storage over time, the space taken by each file kind, and the projects that take the most">
@@ -18536,6 +18672,10 @@ The two kinds cost very differently:
 - **`screen`** adds a **PNG per action per phase** — by far the trace's biggest cost, growing with the page size and the number of actions. It stays **opt-in**: enable it only when you want the filmstrip and the before/after screenshots, and pair it with [data retention](#data-retention) so the extra bytes are swept. Enable it with `use: { trace: { mode: 'retain-on-failure', snapshots: { dom: true, screen: true } } }`.
 
 Identical screenshots, common between consecutive actions and across runs, are stored once in the shared pool.
+
+## Try it in the demo
+
+- [Settings › Storage](https://piwitests.dev/demo/settings/storage): What the runs’ files take, by kind and by project, and the cleanup of old runs, which never deletes a kept run.
 
 ## Related
 - [Database](./database) — SQLite versus PostgreSQL, and what lives there instead
