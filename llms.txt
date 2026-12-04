@@ -39,6 +39,7 @@
 - [Failure evidence](https://piwitests.dev/features/evidence): Everything captured about one failing execution on one screen: the evidence tabs, clues, attempts, the page diff and the trace-powered views.
 - [Trace view](https://piwitests.dev/features/trace-view): Read a failed Playwright test's trace in the dashboard: every action, the page before, at the input of and after each one, and what each call did.
 - [Locators in a trace](https://piwitests.dev/features/trace-locators): Type a locator in the trace view and see what it matches on any action's page, with Playwright's own matching rules, and the accessibility snapshot of a match.
+- [Local traces](https://piwitests.dev/features/local-traces): Open a Playwright trace.zip from your machine in the trace view without uploading it, or the trace of a test running in the desktop app as it grows.
 - [Run video](https://piwitests.dev/features/run-video): Play the videos Playwright recorded for a finished run, one test after another, beside a checklist that ticks as each test ends.
 - [Failure clusters](https://piwitests.dev/features/failure-clusters): Failures that share an error fingerprint grouped into one cluster, with an owner, a known issue, snoozing, and a verdict on whether its fix worked.
 - [Failure inbox](https://piwitests.dev/features/failure-inbox): Home's failure inbox: the open failure clusters you still owe a decision, in queues, triaged from the row, the keyboard or a bulk bar.

@@ -1,0 +1,1 @@
+function e(e){return e.displayTitle||e.title}export{e as t};

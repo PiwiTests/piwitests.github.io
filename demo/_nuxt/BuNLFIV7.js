@@ -1,0 +1,1 @@
+var e=null;function t(t,n){e={file:t,projectId:String(n)}}function n(t){let n=e;return e=null,n?.projectId===String(t)?n.file:null}export{n,t};
