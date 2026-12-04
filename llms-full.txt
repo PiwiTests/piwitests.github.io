@@ -2589,7 +2589,8 @@ replays a reporter's stream, to watch a run arrive. **Acting as** switches betwe
 [roles](/operate/project-access) change what each sees and can do, including changes made on the
 [permission grid](/operate/project-access#permission-grid). **Guided tour** asks what you do (**Developer**,
 **QA engineer**, **Product owner** or **DevOps / platform**) and walks you through that role's screens, pointing at one
-element on each. The tour is in English, French, Spanish and German; the dashboard stays in English. **Reset data**
+element on each. Tours run as the administrator: starting one as another persona switches the demo to the
+administrator first. The tour is in English, French, Spanish and German; the dashboard stays in English. **Reset data**
 restores the sample data: 14 days of runs, as an instance whose [retention](/operate/storage#data-retention) keeps 14
 days holds, and the days before, back to each project's first run, as the daily totals retention keeps. Analytics reads
 up to 90 days, while the run lists, the flaky ranking and the trends of a single test start 14 days back. With no model,
@@ -2763,7 +2764,7 @@ Notification subscriptions can filter by branch and alert only on the default br
 
 ## Try it in the demo
 
-- [E2E Checkout › runs on main, and on its other branches](https://piwitests.dev/demo/projects/1?tab=runs): The filters read main, the default branch. Pick another to see the runs of the two pull request branches or of the editor’s fix/cart-total.
+- [E2E Checkout › runs on main, and on its other branches](https://piwitests.dev/demo/projects/1?tab=runs): The filters read main, the default branch. Pick another to see the runs of the two pull request branches, or fix/cart-total with Include partial runs for the editor’s runs of a few tests.
 
 ## Related
 
@@ -7352,7 +7353,7 @@ Settings → Auto-heal (administrator only):
 
 ## Try it in the demo
 
-- [E2E Checkout › a broken locator with its heal pull request](https://piwitests.dev/demo/test-run-cases/1161): The locator healing card proposes the anchored email field and links the auto-heal pull request already open for this call site.
+- [E2E Checkout › a broken locator with its heal pull request](https://piwitests.dev/demo/test-run-cases/1161): The locator healing card proposes the email field by its new name and links the auto-heal pull request already open for this call site.
 
 ## Related
 
@@ -9221,6 +9222,7 @@ Commands: [`plan`](/reference/cli#plan). Design record: [pass reuse](https://git
 ## Try it in the demo
 
 - [Web Dashboard › its pass reuse forecast](https://piwitests.dev/demo/projects/5/selections): The test time its recent runs spent re-running code an earlier pass had run unchanged, on main and on its other branches.
+- [E2E Checkout › its pass reuse forecast](https://piwitests.dev/demo/projects/1/selections): The flaky discount test retried on code an earlier pass had run unchanged, and the Pay button timeouts failed on it.
 
 ## Related
 
