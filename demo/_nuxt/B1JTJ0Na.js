@@ -1,0 +1,1 @@
+import{ft as e}from"./DVRkMeDb.js";import{r as t}from"./Dz1D3d2J.js";var n=new Set;function r(t){n.add(t),e(()=>n.delete(t))}async function i(){n.size===0?await t():await Promise.all([...[...n].map(e=>e()),t(`capabilities-instance`)])}export{r as n,i as t};
