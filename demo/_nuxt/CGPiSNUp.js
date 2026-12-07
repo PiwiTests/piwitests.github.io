@@ -1,0 +1,1 @@
+function e(e){return e?e.split(``).filter(Boolean):[]}function t(e){return e?.length?e.join(``):``}export{e as n,t};
