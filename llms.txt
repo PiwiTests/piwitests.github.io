@@ -169,6 +169,7 @@
 - [Metrics and rollup export](https://piwitests.dev/operate/metrics): Serve the metric catalog as OpenMetrics for Prometheus and Grafana, and export the daily rollups as JSON or CSV for BI tools.
 - [Tracing with OpenTelemetry](https://piwitests.dev/operate/tracing): Send a trace of every request Piwi serves, with each SQL statement it ran, to an OpenTelemetry collector you run.
 - [Upgrading](https://piwitests.dev/operate/upgrading): What happens when a new Piwi version starts, how to upgrade safely, why there is no downgrade, and what to do when an upgrade goes wrong.
+- [Upgrade notes](https://piwitests.dev/operate/upgrade-notes): What particular Piwi upgrades change in the data an instance already holds on their first start, and what an administrator does about it.
 
 ## Reference
 
