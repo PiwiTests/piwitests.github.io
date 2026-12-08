@@ -1,0 +1,1 @@
+var e=[`*.test.*`,`*.spec.*`,`tests/`,`test/`,`__tests__/`,`playwright.config.*`,`*Tests/`,`*.Tests/`,`obj/`,`bin/`,`node_modules/`,`dist/`,`.next/`,`.nuxt/`,`.output/`,`.svelte-kit/`,`*.g.cs`,`*.Designer.cs`,`*.generated.*`,`*.gen.*`,`__generated__/`,`*.d.ts`];[...e];export{e as t};

@@ -2881,7 +2881,7 @@ not shuffled, or the other way round, the Changes tab lists the **Test order** u
 
 - [Regression or flake?](/recipes/regression-or-flaky): the Changes tab, used to decide whether one red test is new
 - [Branches](./branches#branch-aware-baselines) — why the default baseline is the same-branch run
-- [Flaky tests](./flaky-tests) — the per-project flaky, regression and spec-health signals
+- [Flaky tests](./flaky-tests) — the per-project flaky and regression signals
 - [Failure clusters](./failure-clusters) — the failures grouped by cause
 - [Timeline markers](./timeline-markers) — annotate the trend charts with real-world events
 
@@ -4165,6 +4165,17 @@ note line. *Stopped failing* changes nothing; an *ignored* cluster is never touc
 `cluster.regressed` [notifications](./notifications) follow the verdict, and the [pull-request](./pr-feedback)
 comment gains **Fixed by this change**, even with *only comment on failures*.
 
+## Failures by run
+
+The **By run** view of the **Failures** tab puts the tests that failed or were flaky in the last 30 runs in a grid,
+one column per run, oldest on the left. Scattered squares read as flakiness; a full column, as a run that broke for
+every test.
+
+<figure>
+  <img src="/screenshots/failure-grid.png" alt="The By run view: eight failing tests by thirty runs, one column of failures across every test, and a test flaky in nine runs">
+  <figcaption>The By run view: one full column, one flaky row.</figcaption>
+</figure>
+
 ## Snoozing
 
 **Snoozing** hides a cluster from every [inbox queue](./failure-inbox#queues), status untouched. **1 day** and
@@ -4624,7 +4635,7 @@ An [execution](./evidence#one-execution-diagnosis-first) shows them in its statu
 
 ## Spec health by file
 
-With **Group by: File** on the project's **Tests** tab, each spec file's header carries its tests' pass rate, flaky rate, failure count, run count and average time over the list's window (the last 30 days by default), so an unhealthy file jumps out. The **Spec health** [Analytics](./analytics) widget gives them per spec directory.
+With **Group by: File** on the project's **Tests** tab, each spec file's header carries its tests' pass rate, flaky rate, failure count, run count and average time over the list's window (the last 30 days by default), so an unhealthy file jumps out.
 
 ## Across every project
 
@@ -6294,10 +6305,17 @@ A run's test list and an execution's **Details** popover show each test's fixed-
 tab draws the sleeps as bars with **Show waits**. The **Wasted CI time** [Analytics](./analytics) widget adds waits and
 failed attempts over time and per project, beside **CI time**, the minutes the runs consumed, and states how much is
 **reclaimable** by tightening timeouts and dropping stale `test.slow()` marks. With a
-[cost per CI minute](/reference/configuration#wasted-time) set, each wasted-time number carries its cost.
+[cost per CI minute](#cost-of-a-ci-minute) set, each wasted-time number carries its cost.
 
 The flaky list's **wasted CI minutes** are a narrower number, a test's retries times its average failed attempt:
 see [Impact ranking](./flaky-tests#impact-ranking).
+
+## Cost of a CI minute
+
+An administrator can give a CI minute a price in **Settings → Performance**: an amount and an ISO 4217
+currency, such as 0.008 USD. `PIWI_CI_MINUTE_COST` (`"0.008 USD"`) pins it and makes the setting
+read-only. Once set, every wasted-time number is followed by its cost, on the analytics page and in the
+[quality reports](./quality-reports); unset, only minutes show. The cost is one instance-wide value.
 
 ## The run's Timeline
 
@@ -10445,19 +10463,22 @@ it folds to a one-line summary.
 - **Runs**: the projects (intersected with the ones you can see), environments and branches (optional
   multi-select, see [Environment](/guide/concepts#environment)), the environment and branch policies (below)
   and *Full runs only*, which excludes partial runs. All but the projects are the
-  **Filters** block a project page opens with, so a drill-down lands on the same runs.
+  **Filters** block a project page opens with, so a drill-down lands on the same runs. By default a project
+  with CI runs counts only those; *CI runs only* and *CI and local runs* set the run origin.
 - **Tests**: optional; a selection, test tags or browsers (below).
 
 Probe runs (the fault-injected replays `piwi probe` produces) are never counted, whatever the filters.
-Two widgets read past the period: **Flakiest tests** ranks each project's last 50 runs whatever the
-period or *Full runs only*, and applies an environment or branch only when exactly one is picked; **Failure
-clusters** lists every open cluster, using the period only for its resolved count.
+Every widget reads the period and the filters. **Failure clusters** counts the clusters open at the period's end and
+those whose fix landed in it. A flaky test is one that passed on a retry in the period, the same rule for the
+**Flaky tests** metric, **Flakiest tests**, **Flaky debt** and **Ownership**; incident runs and runs no team uses are
+left out. A project's own Flaky view also counts status flips across its recent runs.
 
 ### Periods
 
 - **Rolling**: the last 7 days to 12 months, in whole UTC days, today included.
-- **Calendar**: this or last week, month, quarter or year. Boundaries follow your time zone (the one set
-  under Settings → Localization, else your browser's); a week starts on your locale's first day.
+- **Calendar**: this or last week, month, quarter or year, in your time zone (the one set under Settings →
+  Localization, else your browser's); a week starts on your locale's first day. The data is kept per UTC day, so
+  each boundary falls on the UTC day it mostly covers, and two consecutive periods never share a day.
 - **Custom range**: two dates, both included.
 - **Since a marker**: from a [timeline marker](./timeline-markers) to now.
 - **Release cycle**: between two consecutive `release` markers, the current one or the previous one.
@@ -10468,7 +10489,7 @@ clusters** lists every open cluster, using the period only for its resolved coun
 
 Every change on the page is measured against the **comparison**: the previous period of the same length
 (the default), the previous calendar unit, release cycle or sprint, the same period a year earlier, or
-nothing.
+nothing. A comparison period with no run, before the first one, shows no change.
 
 **Buckets** decide how the trends and the heatmap cut the period: automatic (about 31 buckets), daily,
 weekly or monthly. Buckets start at UTC midnight, so a heatmap cell is one UTC day.
@@ -10517,11 +10538,12 @@ view, save an [analytics dashboard](./dashboards).
 
 ### Where the numbers come from
 
-The [pass rates](/guide/concepts#pass-rate), run counts, durations, CI time, [wasted time](./slow-tests#wasted-time) and regression counts are read from
-**daily rollups**, one precomputed row per project, UTC day, environment, branch and run kind, kept at
+The [pass rates](/guide/concepts#pass-rate), run counts, durations, retries, [wasted time](./slow-tests#wasted-time) and regressions come from
+**daily rollups**, one row per project, UTC day, environment, branch, run kind and origin, kept at
 ingest and checked nightly against the stored runs. When [retention](/operate/storage#data-retention)
 deletes old runs, their numbers stay in the rollups, so a one-year pass-rate line survives a 30-day
-retention window. Lists of tests and clusters, and anything under a test filter, read the stored runs.
+retention window. Lists of tests and clusters,
+and anything under a test filter, read the stored runs.
 The rollups also [export](/operate/metrics) to a BI tool or a Prometheus scraper. The coverage trend reads the
 [combined coverage](./combined-coverage) kept per project and day, which outlives the reports it came from.
 
@@ -10534,8 +10556,8 @@ number they show, with its unit and which direction is better.
 
 ## Hand-back outcomes
 
-The **Hand-back outcomes** section, in the *Where the pain is* band, says what became of what Piwi handed back over
-the period, one line per kind:
+The **Hand-back outcomes** section, on the built-in **Engineering** dashboard, says what became of what Piwi handed
+back over the period, one line per kind:
 
 - **Locator heals**: call sites whose code now uses the recommended locator, whoever changed it, and the
   [auto-heal](./auto-heal) pull requests merged or closed.
@@ -10561,19 +10583,6 @@ project's runs, flaky tests and open failure clusters open that project's lists;
 the project's runs of that day. With one project in scope, the headline tiles and every bucket of a chart
 do the same. The project page says the list came from Analytics and offers **Show every run**.
 
-## Exporting a chart
-
-Every chart carries a menu in its header. **Copy as PNG** puts the chart, with its title, on the clipboard
-as an image, ready to paste into a slide; a browser that cannot copy images downloads the PNG instead.
-**Download Excel** saves the numbers behind the chart as an .xlsx workbook, one row per bucket or group:
-numbers and dates are real cells, and a test title is never run as a formula. To send a whole
-analytics dashboard, export it as a [quality report](./quality-reports) instead.
-
-<figure>
-  <img src="/screenshots/chart-export-menu.png" alt="A chart's export menu open on the Analytics page: copy the chart as an image, or download its data as Excel">
-  <figcaption>A chart's export menu.</figcaption>
-</figure>
-
 ## Targets
 
 A project can carry **targets**, set in the **Targets** section of its **Settings** tab: a test pass rate to reach, and
@@ -10583,7 +10592,8 @@ Each one is optional. Over the period an analytics dashboard shows, a target is 
 - the headline tiles mark each number that has a target, met or missed, with one project in scope;
 - the portfolio's **Targets** column counts the targets each project meets;
 - the insights feed says which target a project missed, and by how much;
-- a quality report lists every target, met or missed, and its risks name the missed ones.
+- a quality report lists every target, met or missed;
+- a [`target.crossed`](/reference/notification-events#events) notification says when one is missed or met again.
 
 A weekly target (wasted CI minutes) is scaled to the length of the period, so a 30-day period is checked
 against about four weeks of it.
@@ -10621,7 +10631,7 @@ The scope and what the numbers mean are on [Analytics](./analytics); sending one
 
 The header's switcher lists every dashboard you can open, with a search:
 
-- **Built-in**: Overview (four bands and sixteen widgets, where `/analytics` opens unless a
+- **Built-in**: Overview (four bands, where `/analytics` opens unless a
   [default](#your-default-dashboard) is set), and the report dashboards
   Executive, Engineering and Gaps digest (only where the [Test Map](./scenario-gaps) is not declined), whose
   contents [Quality reports](./quality-reports#what-a-report-contains) describes. The Team dashboard is a quality
@@ -10666,9 +10676,10 @@ version or save yours as a copy; nothing is overwritten.
 
 ### Widgets
 
-*Add widget* lists every widget, grouped by the band it usually belongs to, with a search: the fifteen of
-Overview, the report widgets (verdict, what is being done, risks, scenario gaps), the engineering
-widgets (ownership, environment comparison, movers; see [Analytics widgets](/reference/analytics-widgets)), and:
+*Add widget* lists every widget, grouped by the band it usually belongs to, with a search: those of
+Overview, the report widgets (verdict, what is being done, scenario gaps), the engineering
+widgets (ownership, hand-back outcomes, environment comparison, pass rate heatmap, slow endpoints; see
+[Analytics widgets](/reference/analytics-widgets)), and:
 
 - **Metric**: one number of the metric catalog, drawn as a number, a line, bars, a table or a heatmap
   (below).
@@ -10676,9 +10687,6 @@ widgets (ownership, environment comparison, movers; see [Analytics widgets](/ref
   flakiest tests, or the highest-scored open scenario gaps, top 5 to 25, each linking to its page.
 - **Timeline markers**: the [timeline markers](./timeline-markers) of the period, optionally of some categories.
 - **Note**: text in Markdown. Raw HTML is shown as text, so a shared dashboard cannot carry a script.
-- **One project**: spec health, slowest tests, performance trend, timeout opportunities and selection
-  health, the analyses of the project page. They need a scope with exactly one project and say so
-  otherwise.
 
 A widget a later release removed shows "This widget is no longer available" instead of breaking the
 dashboard.
@@ -10699,7 +10707,8 @@ With a breakdown, *Bars* and *Table* show one row per group for the period, *Lin
 (the first eight), *Heatmap* one row of buckets per group. Groups are sorted worst first; the top 5 to 25
 are shown, the rest grouped as *Other*. Breakdowns by project, environment, branch or run kind
 read the daily rollups, so they reach as far back as the rollups do; breakdowns by test or browser read
-the stored executions, as far back as retention keeps them.
+the stored executions, as far back as retention keeps them, and over a period longer than 31 days they
+group its last 31 days, as a note under the widget says.
 
 ### Periods and filters per widget
 
@@ -10739,6 +10748,19 @@ is offered first), and *Schedule…* creates a [report schedule](./quality-repor
 it. Deleting a dashboard that schedules render names them first; they stop, shown as inactive with the
 reason on the Quality reports page, until their owner picks another dashboard.
 
+### Exporting a chart
+
+Every chart carries a menu in its header. **Copy as PNG** puts the chart, with its title, on the clipboard
+as an image, ready to paste into a slide; a browser that cannot copy images downloads the PNG instead.
+**Download Excel** saves the numbers behind the chart as an .xlsx workbook, one row per bucket or group:
+numbers and dates are real cells, and a test title is never run as a formula. To send the whole
+dashboard, render it as a quality report instead.
+
+<figure>
+  <img src="/screenshots/chart-export-menu.png" alt="A chart's export menu open on the Analytics page: copy the chart as an image, or download its data as Excel">
+  <figcaption>A chart's export menu.</figcaption>
+</figure>
+
 ## From an agent
 
 The [MCP server](./mcp) has `list_dashboards` and `get_dashboard`, which returns every widget's data,
@@ -10771,11 +10793,13 @@ exported and scheduled; four built-in ones are written for reports:
 - **Executive**, for stakeholders, in plain words with no locators and no stack traces: a verdict,
   six headline numbers, the [pass rate](/guide/concepts#pass-rate) over time with the comparison period and your
   [timeline markers](./timeline-markers), what changed, what is being done (failure clusters fixed, assigned or
-  ticketed, tests released from [quarantine](./flaky-tests#quarantine-with-a-way-out)) and the risks (metrics moving the wrong way, projects
-  failing run after run, the oldest open failure clusters).
+  ticketed, tests released from [quarantine](./flaky-tests#quarantine-with-a-way-out)). What changed names the metrics moving the wrong way, the
+  projects failing run after run and the oldest open failure clusters, and leaves out what only engineers act on
+  (timeouts, shared endpoints).
 - **Engineering**, for the team that owns the suite: the executive report, then the flakiest tests,
-  the failure clusters, wasted CI time, regressions, CI time, the [combined coverage](./combined-coverage) trend
-  (left out when no project in scope has coverage), the browser matrix and slow endpoints.
+  the failure clusters, wasted CI time, ownership, hand-back outcomes, regressions, CI time, the
+  [combined coverage](./combined-coverage) trend (left out when no project in scope has coverage), the movers, the
+  environments, the pass rate heatmap, the browser matrix and slow endpoints.
 - **Team**, the engineering report for the tests one owner holds (`piwi:owner` or CODEOWNERS), offered
   when a test in scope has an owner.
 - **Gaps digest**, the [Test Map](./scenario-gaps)'s weekly digest: the top five new gaps of each
@@ -10793,7 +10817,9 @@ comparison, each metric's definition, and its limits: lists of tests reach back 
 The opening sentence ("The pass rate on main fell 2.1 points to 95.8%, and 3 failure clusters were
 fixed.") comes from fixed rules over the numbers, never from a model. Its tone is **good** at a pass rate
 of 90% or more that did not drop by more than a point, **bad** under 50% or after a drop of 5 points or
-more, **mixed** otherwise.
+more, **mixed** otherwise. When the [run success rate](/reference/metrics) is 20 points or more away from the pass
+rate, a sentence says why. A trend draws every [timeline marker](./timeline-markers) a person created, and the three
+automatic ones nearest its largest change.
 
 ## Exporting a report
 
@@ -10802,13 +10828,11 @@ days). The dialog previews the report; pick another dashboard or the language, t
 
 | Format | What you get |
 |---|---|
-| PDF | Vector text and charts, one band per page so pages drop into a slide deck; each page names the report and is numbered |
+| PDF | Vector text and charts, one numbered band per page, for a slide deck; text outside Western European characters prints as `?` |
 | HTML | One self-contained file: inline charts, no script, no remote resource |
 | Markdown | Tables, and a text sparkline (`▁▂▃▅▇`) under each series; pastes into Confluence, Jira or a pull request |
-| Excel | An .xlsx workbook, a sheet per table named after its widget; numbers and dates are real cells, text never runs as a formula. Each section's **Excel** button downloads just that section |
+| Excel | An .xlsx workbook: a Summary sheet (the verdict, the headline numbers and their previous values), then a sheet per table named after its widget; numbers and dates are real cells, text never runs as a formula. Each section's **Excel** button downloads just that section |
 | JSON | The report bundle itself, for scripts and BI tools |
-
-Scripts can ask the API for `format=csv`, formula-guarded with a leading `'`.
 
 A report grants no access: it covers only the projects its reader can open.
 
@@ -10824,22 +10848,25 @@ reports** page starts an empty one. A Contributor or above on the project, or an
 </figure>
 
 - **When**: daily, weekly, every other week or monthly, at a time in the instance time zone (UTC when
-  that setting follows each browser).
+  that setting follows each browser). A report waits for the last UTC day of its period to end, so in
+  a zone ahead of UTC it can arrive a few hours after that time.
 - **Which period**: the whole days since the previous report, so a weekly Monday schedule reports on
   Monday to Sunday; the first one covers the days since you created it. A period with no run is still
   sent, because a stopped pipeline is news.
-- **Where**: [notification channels](./notifications). Email carries the verdict, the numbers and the
-  trend as an image; Slack and Microsoft Teams the same as a message; a webhook the whole bundle as signed JSON; a browser
-  channel a notification. With **Share link** on, each report carries a
+- **Where**: email, Slack, Microsoft Teams or webhook [channels](./notifications). The first three carry a
+  digest: the verdict and AI paragraphs, the first numbers and trend (an image in email), two lists, or a
+  list-less dashboard's tables; a webhook gets the whole bundle as signed JSON. With **Share link** on, each report carries a
   [share link](./share-links#report-share-links) that opens it without an account.
-  **AI narrative** adds the [narrative](/reference/analytics-widgets#where-things-stand) the AI model writes.
+  **AI narrative** adds paragraphs the AI model writes after the verdict, none while the schedule is muted.
 - **Who receives it**: **Send to** lists each channel with its recipient (an address, the Slack or Teams
   channel its webhook posts to, a webhook's host, dashboard tabs) and whose it is: yours, global, or
-  another person's. The schedules on the **Quality reports** page show the same, with each schedule's owner.
+  another person's. The schedules on the **Quality reports** page show the same, with each schedule's owner,
+  and say when nobody opened its last three reports in Piwi or through a share link.
 
 **Run now** sends the last complete period straight away; **Preview**, in the form, shows that report
 before you save, as its email and as the full report, and sends nothing. **Mute** keeps the snapshots
-and sends nothing; **Pause** stops the schedule. Each firing covers the projects where its owner can write reports now (Contributor and above), and a report to someone's
+and sends nothing; **Pause** stops the schedule. A failed firing retries once, 15 minutes later; the schedule shows
+the failure until one succeeds. A section that could not be computed says so, and the rest is sent. Each firing covers the projects where its owner can write reports now (Contributor and above), and a report to someone's
 own channel is dropped once they can no longer open every project it covers. A **global**
 schedule covers every project, goes to global channels and needs an administrator.
 
@@ -10864,7 +10891,7 @@ keeps them). Deleting a project deletes the snapshots about it alone and revokes
 snapshot that covers it.
 
 <figure>
-  <img src="/screenshots/report-snapshot.png" alt="A stored report snapshot: when it was generated and delivered, then the report: the verdict, the headline numbers, the pass rate over time, what changed, what is being done and the risks">
+  <img src="/screenshots/report-snapshot.png" alt="A stored report snapshot: when it was generated and delivered, then the report: the verdict, the headline numbers, the pass rate over time, what changed and what is being done">
   <figcaption>A report snapshot: the report as it was generated.</figcaption>
 </figure>
 
@@ -10874,13 +10901,6 @@ Reports come in English and French: by default the project's
 [ticket language](./issue-tracking#language) over one project, else the instance locale. Test titles
 and error messages stay as recorded.
 
-## Cost of a CI minute
-
-An administrator can give a CI minute a price in **Settings → Performance**: an amount and an ISO 4217
-currency, such as 0.008 USD. `PIWI_CI_MINUTE_COST` (`"0.008 USD"`) pins it and makes the setting
-read-only. Once set, every wasted-time number is followed by its cost, on the analytics page and in the
-quality report; unset, only minutes show. The cost is one instance-wide value.
-
 ## From CI, an agent or a script
 
 - The [`piwi report`](/reference/cli#report) command prints a report with an API key, so a scheduled CI
@@ -10889,8 +10909,7 @@ quality report; unset, only minutes show. The cost is one instance-wide value.
   `--fail-on bad` makes it exit 1 on a bad verdict.
 - The [MCP server](./mcp) offers `get_quality_report` (the bundle), `get_metric_trend` (one metric over
   time) and `compare_periods` (the headline numbers over two periods).
-- The REST API renders a report for a dashboard, format, language and analytics scope, keeps one as a snapshot,
-  manages schedules and reads snapshots. See the [API docs](https://piwitests.dev/demo/settings/api), or `/settings/api` on your
+- The REST API renders, keeps and schedules reports. See the [API docs](https://piwitests.dev/demo/settings/api), or `/settings/api` on your
   instance.
 
 ## Turning reports off
@@ -10910,6 +10929,7 @@ snapshot counts as use, so the capability stays on while one exists: delete them
 - [Dashboards](./dashboards): a page of widgets kept for a team or a screen
 - [Notifications](./notifications): the channels a scheduled report is sent through
 - [Piwi CLI](/reference/cli#report): a report from CI or a script
+- [Slow tests](./slow-tests#cost-of-a-ci-minute): the price of a CI minute, shown beside wasted time
 
 <!-- https://piwitests.dev/features/timeline-markers -->
 
@@ -11067,8 +11087,8 @@ their own, and administrators can add global ones.
 ## Events
 
 Run events fire when a run finishes or fails, cluster events when a failure cluster appears, is fixed or regresses,
-and others on a flakiness spike, a performance regression, a [stuck test](./stuck-tests), a finished AI diagnosis and
-an auto-heal pull request.
+and others on a flakiness spike, a performance regression, a [stuck test](./stuck-tests), a finished AI diagnosis,
+an auto-heal pull request and a project [target](./analytics#targets) missed or met again.
 When each event fires, and its payload, are in
 [Notification events & webhooks](/reference/notification-events). A
 [report schedule](./quality-reports#report-schedules) sends its report to the channels it names, with no subscription.
@@ -11158,17 +11178,8 @@ environment) matches none, and an empty list matches every run. The filters appl
 
 ### Through the API
 
-The subscriptions REST API (see the [API docs](https://piwitests.dev/demo/settings/api)) adds:
-
-- **Scope**: all projects (`projectId: null`, for a user who can access every project), or a single project.
-- **Filters**: `branches` and `environments` as above; for run events, status; **owner**, which applies to the
-  `run.*` events, `flakiness.spike`, `perf.regression`, `cluster.new` and `test.stuck` and delivers them only when a
-  test behind the event belongs to that team (see [Tags & ownership](/guide/concepts#tags-ownership)); `flakinessThreshold`
-  (a 0–1 rate) and `perfRegressionPct`. Lists hold up to 100 values of at most 256 characters; branch and environment
-  patterns, up to 200 characters and 10 `*` each, 2,000 together.
-- **Mode**: `realtime`, sent as events happen, or `digest` with `digestAt` (`HH:MM`, UTC, from `00:00` to `23:59`),
-  held until then and sent as **one combined message** per email, Slack or Teams channel.
-- **Mute**: `mutedUntil`, any time, without deleting the subscription.
+The subscriptions REST API also sets a scope, the owner, flakiness and slowdown filters, a daily digest and a mute:
+[Subscriptions through the API](/reference/notification-events#subscriptions-through-the-api).
 
 ## SMTP configuration
 
@@ -18863,14 +18874,20 @@ scrape_configs:
 ## Rollup export for BI tools
 
 The rollups endpoint (in the example below) streams the daily rollup rows of the projects you can open: one row per project,
-UTC day, environment, branch and run kind, with the history retention deleted still counted. It needs no flag.
+UTC day, environment, branch, run kind and origin (`ci` or `local`; empty on days archived before it was kept, read
+as CI), with
+the history retention deleted still counted. It needs no flag.
 
 - `?format=csv` downloads a CSV for a spreadsheet, Power BI or Metabase; the default `json` answers
   `{ "items": [...] }`.
 - The scope keys of the analytics page narrow it: `period` (30 days by default; `all` for everything kept),
-  `projects`, `projectTags`, `environments`, `branches`, `allBranches`, `fullRunsOnly`.
-- For an average, divide `durationMs` by `durationRuns` (the runs with a duration) and the two
-  `*TestDurationSumMs` columns by `testDurationRuns`. `maxTotalTests` is the largest suite one run reported.
+  `projects`, `projectTags`, `environments`, `branches`, `allBranches`, `fullRunsOnly`, `origins` (`ci` or `all`;
+  by default each project's CI runs when it has any).
+- For an average, divide `durationMs` by `durationRuns` (the runs with a duration),
+  `p90TestDurationSumMs` by `testDurationRuns` and `p95TestDurationSumMs` by `p95Runs`. `maxTotalTests` is the largest
+  suite one run reported.
+- `fixmeTests`, `expectedFailTests`, `timedOutTests`, `retryMs`, `incidentRuns` and `runErrorRuns` count only the
+  `detailRuns`: a row archived before they were kept holds 0 there and 0 `detailRuns`.
 - A cell that could run as a spreadsheet formula (a branch named `=…`) is prefixed with `'`.
 
 ```bash
@@ -19959,12 +19976,13 @@ npx @piwitests/reporter report --project checkout --period 7d --format md
 | `--project <names>` | Comma-separated project names or ids (default: every project the key can see) |
 | `--period <period>` | `7d`, `30d` (default), `last-month`, `this-quarter`, `2026-08-01..2026-08-31`, … |
 | `--compare <mode>` | `previous` (default), `year` or `none` |
-| `--dashboard <name>` | `executive` (default), `engineering` or `overview` |
+| `--dashboard <name\|id>` | `executive` (default), `engineering`, `overview`, `team`, `gaps-digest`, or a saved dashboard's id |
 | `--branch <names>` / `--environment <names>` | Narrow the runs (default: each project's default branch) |
 | `--selection <key>` | Only the tests of this [selection](/features/test-selection) |
+| `--owner <team>` | Only the tests this team owns; the `team` dashboard needs it |
 | `--lang <en\|fr>` | Report language |
-| `--format <fmt>` | `md` (default), `json`, `html`, `pdf`, `csv` |
-| `--output <file>` | Write to a file instead of stdout (required for `pdf`) |
+| `--format <fmt>` | `md` (default), `json`, `html`, `pdf`, `xlsx` |
+| `--output <file>` | Write to a file instead of stdout (required for `pdf` and `xlsx`) |
 | `--fail-on <tone>` | `bad`: exit 1 on a bad verdict; `mixed`: on a mixed or bad one |
 | `-h`, `--help` | Show help |
 
@@ -20839,9 +20857,8 @@ The reporter sends every attempt, and the dashboard reads them by one set of rul
   project's, Home's, a test's, the [test pass rate metric](/reference/metrics) of Analytics and the
   quality reports, and a share link's README badge.
 - **Flaky rate**: a test's flaky runs over its runs that passed or failed, the results the pass rate divides by. With
-  no passed or failed run there is no flaky rate, and the dashboard shows a dash. A file's or a spec directory's flaky
-  rate divides its tests' runs the same way: the Trend tab of a test, the file headers of the project's Tests tab and
-  the Spec health widget follow this rule. Other numbers about flakiness divide differently and are not a flaky rate:
+  no passed or failed run there is no flaky rate, and the dashboard shows a dash. A file's flaky rate divides its tests'
+  runs the same way: the Trend tab of a test and the file headers of the project's Tests tab follow this rule. Other numbers about flakiness divide differently and are not a flaky rate:
   the [flakiness score](/features/flaky-tests#flaky-test-detection), a run's share of flaky tests (the
   `flakiness.spike` [notification](/reference/notification-events)), and Flake Lab's **flaky N%**, the share of the
   test's recent runs that passed or failed (those the flaky ranking reads) in which it failed or passed on a retry.
@@ -22103,10 +22120,26 @@ probe run, a partial run from a developer's machine, and the others
 | `environment.incident` | A completed run is flagged as an [environment incident](/features/environment-incidents); it replaces the run's `run.failed`, `run.failed.default_branch`, `flakiness.spike`, `perf.regression`, `cluster.new` and `bug.looks_fixed` (`run.finished` still fires). The payload carries `rule`, `reason`, `host`, `otherProjects` and `incidentKey`, which is the same for every run of one outage across projects, so a channel receives one message. A subscription filtered on owners does not receive it |
 | `test.stuck` | A running test of a live run has run longer than both two minutes and three times its longest duration among its last ten passing executions ([Stuck tests](/features/stuck-tests)), once per attempt; a run started on a developer's machine (origin `local`, `desktop`, `editor`, `preflight` or `bug`) sends none, complete or not, and neither does a run that sends no run event |
 | `bug.looks_fixed` | A `test.fail()` test passed in a completed run, in every browser project that ran it, and did not already pass on the previous completed run of the same branch that sends notifications itself; the payload lists the `tests`, each with the bug report (`bugId`, from `piwi:bug`) and ticket (`link`) it names |
+| `target.crossed` | One of a project's [targets](/features/analytics#targets), read over the last 7 days on its default branch and environment (its CI runs when it has any), is missed after it was met, or met again after it was missed: checked when a run's rollups are recomputed and in the nightly sweep. Sent once per crossing, at most once a day for each target and verdict; a new or changed target crosses nothing until its first verdict is stored. A subscription filtered on owners does not receive it, and the branch and environment filters do not apply |
 
 **`report.ready`** needs no subscription: a [report schedule](/features/quality-reports#report-schedules) sends it to
 the channels it names, through the same outbox. Its webhook body adds the whole report:
 `{ "event", "payload": { "snapshotId", "scheduleId", "periodEnd", "url" }, "bundle", "timestamp" }`.
+
+## Subscriptions through the API
+
+The subscriptions REST API (see the [API docs](https://piwitests.dev/demo/settings/api)) sets, beyond the bell's
+[branches and environments](/features/notifications#branches-and-environments):
+
+- **Scope**: all projects (`projectId: null`, for a user who can access every project), or a single project.
+- **Filters**: `branches` and `environments`; for run events, status; **owner**, which applies to the
+  `run.*` events, `flakiness.spike`, `perf.regression`, `cluster.new` and `test.stuck` and delivers them only when a
+  test behind the event belongs to that team (see [Tags & ownership](/guide/concepts#tags-ownership)); `flakinessThreshold`
+  (a 0–1 rate) and `perfRegressionPct`. Lists hold up to 100 values of at most 256 characters; branch and environment
+  patterns, up to 200 characters and 10 `*` each, 2,000 together.
+- **Mode**: `realtime`, sent as events happen, or `digest` with `digestAt` (`HH:MM`, UTC, from `00:00` to `23:59`),
+  held until then and sent as **one combined message** per email, Slack or Teams channel.
+- **Mute**: `mutedUntil`, any time, without deleting the subscription.
 
 ## Webhook body
 
@@ -22238,6 +22271,9 @@ carries its `environmentName`, `environmentKey` and `environmentAliases`. A subs
   worker it runs in (`parallelIndex`, its lane from 0, which the message shows from 1 as `worker 2`, absent from an
   older reporter; `workerIndex`, Playwright's worker process), the attempt's `startedAt` (epoch ms), `elapsedMs` (how
   long it had run) and `usualMs` (its longest passing duration), and the test's `owners`.
+- **`target.crossed`**: the project, the `target` key (`testPassRate`), its `metric` and `direction` (`min` or
+  `max`), the `goal` over the 7 days (a weekly target scaled to them), the `actual` value, `met` (false when the
+  target was just missed, true when it is met again) and the UTC `day` of the verdict.
 
 A `cluster.*` event also carries `knownIssue` (`{ key, url }`) when the cluster is linked to a tracker issue.
 
