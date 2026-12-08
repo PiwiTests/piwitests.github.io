@@ -736,7 +736,7 @@ Nothing breaks without the fixtures. This is what you give up:
 | Backend log correlation | — | ✅ with a [backend integration](./backend-logs) |
 
 <figure>
-  <img src="/screenshots/evidence-fixtures-footer-wide.png" alt="The evidence card of a project without the fixtures: the Source tab open and empty, the other tabs dimmed, and the footer says network, console, state and performance are not captured, with Add fixtures and two ways to decline">
+  <img src="/screenshots/evidence-fixtures-footer-wide.png" alt="The evidence card of a project without the fixtures: the Source tab open and empty, the icons of the other tabs dimmed, and the footer says network, console, state and performance are not captured, with Add fixtures and two ways to decline">
   <figcaption>Without the fixtures, the evidence card names what is missing; the line goes once a run brings them.</figcaption>
 </figure>
 
@@ -3506,7 +3506,8 @@ step, cluster).
   <figcaption>The evidence card on its Timeline tab: the page, every step, request, console entry and dialog on one axis, the failure marked.</figcaption>
 </figure>
 
-Below the block, one **evidence card** holds tabs, a count on those that list items, empty ones dimmed. It opens on **Source** or
+Below the block, one **evidence card** holds tabs, a count on those that list items, empty ones' icons dimmed; arrow keys
+move between them. It opens on **Source** or
 **Performance** when a strong or medium leading clue cites it, else on **Timeline** when it can place two or more steps,
 requests or console entries, else on the tab such a clue cites, else on **Screen** when a screenshot or video exists,
 else on **Source**; a weak clue never picks it, and it never opens on **State**. A test that passed on retry opens on
