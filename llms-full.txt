@@ -287,7 +287,7 @@ This execution is one member of a **[failure cluster](/features/failure-clusters
 
 ## Try it in the demo
 
-- [E2E Checkout › should complete checkout with credit card](https://piwitests.dev/demo/test-run-cases/1159): The Pay click times out: the situation block says since when, ties it to the quote request still in flight, and offers the diagnosed patch.
+- [E2E Checkout › should complete checkout with credit card](https://piwitests.dev/demo/test-run-cases/2221): The Pay click times out: the situation block says since when, ties it to the quote request still in flight, and offers the diagnosed patch.
 
 ## Related
 
@@ -1906,7 +1906,7 @@ Cap entries at a reasonable limit (50 is the default in the provided integration
 
 ## Try it in the demo
 
-- [API Integration › the login that answered 500](https://piwitests.dev/demo/test-run-cases/684?evidence=network): The Network tab of the failing login test: the request that failed, with the server’s logs for it.
+- [API Integration › the login that answered 500](https://piwitests.dev/demo/test-run-cases/1328?evidence=network): The Network tab of the failing login test: the request that failed, with the server’s logs for it.
 
 ## Related
 
@@ -2875,7 +2875,7 @@ not shuffled, or the other way round, the Changes tab lists the **Test order** u
 
 ## Try it in the demo
 
-- [E2E Checkout › a run’s Changes tab](https://piwitests.dev/demo/test-runs/86?tab=changes): A run read against its baseline: the test that newly failed, the slower and faster tests, and the commits landed since.
+- [E2E Checkout › a run’s Changes tab](https://piwitests.dev/demo/test-runs/70?tab=changes): A run read against its baseline: the test that newly failed, the slower and faster tests, and the commits landed since.
 
 ## Related
 
@@ -3645,7 +3645,7 @@ A flaky test adds a **Flakiness** tab with its [suspects](./flaky-tests#suspects
 
 ## Try it in the demo
 
-- [E2E Checkout › should complete checkout with credit card](https://piwitests.dev/demo/test-run-cases/1159): Every tab of the evidence card filled: the timeline marks the failing click, the Page diff shows the Pay button renamed and disabled.
+- [E2E Checkout › should complete checkout with credit card](https://piwitests.dev/demo/test-run-cases/2221): Every tab of the evidence card filled: the timeline marks the failing click, the Page diff shows the Pay button renamed and disabled.
 
 ## Related
 
@@ -3668,8 +3668,8 @@ trace has one, passing ones included: Playwright keeps a trace with `trace: 'on'
 `'on-first-retry'` (see [the reporter's configuration](/guide/reporter#basic-configuration)).
 
 <figure>
-  <img src="/screenshots/trace-view.png" alt="The trace view of a failing checkout test: the time axis with the page's screencast, the action list with the failing click selected, the page after the click with its disabled Confirming total button, and the details of the click, open on its call and its timeout">
-  <figcaption>The trace view opens on the action that failed the test: the page after it, and the call that timed out.</figcaption>
+  <img src="/screenshots/trace-view.png" alt="The trace view of a failing checkout test: the time axis with the page's screencast, the action list with the failing click selected, the checkout page before the click with its card fields filled, and the details of the click, open on its call that the test timeout never let end">
+  <figcaption>The trace view opens on the action that failed the test: the page as the click began, and the call the test timeout cut short.</figcaption>
 </figure>
 
 On a wide screen the view fills the window and each pane scrolls on its own. Drag the edge between two panes to resize
@@ -3786,7 +3786,7 @@ open (`npx playwright show-trace trace.zip`).
 
 ## Try it in the demo
 
-- [E2E Checkout › the trace of a Pay button timeout](https://piwitests.dev/demo/test-run-cases/1159/trace): The trace of the latest failure of cluster 1: each action, the page at that moment, and the click that timed out.
+- [E2E Checkout › the trace of a Pay button timeout](https://piwitests.dev/demo/test-run-cases/2221/trace): The trace of the latest failure of cluster 1: each action, the page at that moment, and the click that timed out.
 
 ## Related
 
@@ -3851,7 +3851,7 @@ looking for it again.
 
 ## Try it in the demo
 
-- [E2E Checkout › a locator on the Pay timeout’s page](https://piwitests.dev/demo/test-run-cases/1159/trace?tab=locator&locator=getByRole('textbox')): The Locator tab of the Pay timeout’s trace: getByRole('textbox') outlines the checkout page’s four fields, with the first one’s accessibility snapshot.
+- [E2E Checkout › a locator on the Pay timeout’s page](https://piwitests.dev/demo/test-run-cases/2221/trace?tab=locator&locator=getByRole('textbox')): The Locator tab of the Pay timeout’s trace: getByRole('textbox') outlines the checkout page’s four fields, with the first one’s accessibility snapshot.
 
 ## Related
 
@@ -4384,7 +4384,7 @@ owner may make the same change in the dashboard and is kept in the [write log](.
 The [live demo](https://piwitests.dev/demo/) holds an incident run, and its run simulator streams one: pick
 **Staging down** in **Simulate a test run**, and the run is flagged as it finishes.
 
-- [E2E Checkout › a run against staging while it was down](https://piwitests.dev/demo/test-runs/62): Six of the seven tests that ran failed navigating to staging, so the run is an environment incident: not counted, with one incident marker.
+- [E2E Checkout › a run against staging while it was down](https://piwitests.dev/demo/test-runs/62): 18 of the 19 tests that ran failed navigating to staging, so the run is an environment incident: not counted, with one incident marker.
 
 ## Related
 
@@ -6962,7 +6962,7 @@ CI, like the options above. The editor extensions set both from your [breakpoint
 
 ## Try it in the demo
 
-- [UI Components › Button primary variant renders correctly](https://piwitests.dev/demo/test-run-cases/895): A strict-mode violation: the locator matched several buttons, and the ranked replacements match one.
+- [UI Components › Button primary variant renders correctly](https://piwitests.dev/demo/test-run-cases/1724): A strict-mode violation: the locator matched several buttons, and the ranked replacements match one.
 
 ## Related
 
@@ -7381,7 +7381,7 @@ Settings → Auto-heal (administrator only):
 
 ## Try it in the demo
 
-- [E2E Checkout › a broken locator with its heal pull request](https://piwitests.dev/demo/test-run-cases/1161): The locator healing card proposes the email field by its new name and links the auto-heal pull request already open for this call site.
+- [E2E Checkout › a broken locator with its heal pull request](https://piwitests.dev/demo/test-run-cases/2223): The locator healing card proposes the email field by its new name and links the auto-heal pull request already open for this call site.
 
 ## Related
 
@@ -9724,7 +9724,7 @@ The [API](https://piwitests.dev/demo/settings/api) (`/settings/api` on your inst
 
 ## Try it in the demo
 
-- [Web Dashboard › Users table paginates 25 rows per page: the server lines this test ran](https://piwitests.dev/demo/test-run-cases/820?evidence=source): The Source tab’s Coverage section lists the five files of the ASP.NET Core API the test ran, 20 lines, the users endpoints first with the suspect lines it ran, then the three browser files of the users page; open a server file to read its source with the lines the test ran marked, and the executable lines it did not run in a lighter mark.
+- [Web Dashboard › Users table paginates 25 rows per page: the server lines this test ran](https://piwitests.dev/demo/test-run-cases/1576?evidence=source): The Source tab’s Coverage section lists the five files of the ASP.NET Core API the test ran, 20 lines, the users endpoints first with the suspect lines it ran, then the three browser files of the users page; open a server file to read its source with the lines the test ran marked, and the executable lines it did not run in a lighter mark.
 - [Web Dashboard › UsersEndpoints.cs: which tests run each line](https://piwitests.dev/demo/projects/5/coverage?file=api/Users/UsersEndpoints.cs): The users endpoints of the ASP.NET Core API at the version its tests ran, each line marked with how many of the three users tests ran it and the executable lines none runs; select a line to list the tests that ran it, with their latest outcome.
 
 ## Related
@@ -10316,7 +10316,7 @@ instance).
 
 ## Try it in the demo
 
-- [Web Dashboard › toggles dark mode: a failed attempt against its last pass](https://piwitests.dev/demo/test-run-cases/1117?evidence=source): The Source tab compares the failed first attempt with the test’s last passing run: in the preferences endpoints, only the failure ran the conflict handler that keeps the stored theme, and only the pass published the change; open the file to see both marked.
+- [Web Dashboard › toggles dark mode: a failed attempt against its last pass](https://piwitests.dev/demo/test-run-cases/2125?evidence=source): The Source tab compares the failed first attempt with the test’s last passing run: in the preferences endpoints, only the failure ran the conflict handler that keeps the stored theme, and only the pass published the change; open the file to see both marked.
 - [Web Dashboard › toggles dark mode: a path that depends on the tests before it](https://piwitests.dev/demo/test-cases/53): Its Path variation card: in the 3 executions that started before updates the organization name finished, it ran the conflict handler, and only those failed, so its flaky root cause is order.
 
 ## Related
@@ -11500,7 +11500,7 @@ they count the test as skipped. The dashboard reads the `skip` annotation, so it
 
 ## Try it in the demo
 
-- [E2E Checkout › a cart test ended at its breakpoint](https://piwitests.dev/demo/test-run-cases/1124): A run started from the editor stopped the test at its breakpoint and ended it there with End the test: Playwright skipped it, and its execution reads Ended at a stop.
+- [E2E Checkout › a cart test ended at its breakpoint](https://piwitests.dev/demo/test-run-cases/2142): A run started from the editor stopped the test at its breakpoint and ended it there with End the test: Playwright skipped it, and its execution reads Ended at a stop.
 
 ## Related
 
