@@ -4344,11 +4344,26 @@ whatever the policy says, and exits with code `3`, so a pipeline can tell "the e
 ## Stopping a run before it starts
 
 With the reporter option [`checkBaseUrl`](/reference/reporter-options#checkbaseurl), the reporter checks that each
-`baseURL` of the run's projects answers before any worker starts. When one does not (a refused connection, a name
+`baseURL` of the run's projects answers before any test starts. When one does not (a refused connection, a name
 that does not resolve, no answer in 10 seconds, or a `502`, `503` or `504`, on each of three tries), the run stops
-with a message naming it and Playwright's failure exit code. No test runs, so the outage costs no CI time, and no run
-reaches the dashboard. The option is off by default, and the check runs before the config's own `globalSetup`, so
-leave it off when that setup is what starts the app.
+with a message naming it and Playwright's failure exit code. No test runs, so the outage costs no CI time, and the run
+shows on the dashboard as a failed run with that message. The option is off by default.
+
+The check has two stages:
+
+- **Piwi's global setup** checks first, before the config's own `globalSetup` (leave the option off when that setup
+  starts the app), the top-level projects the run selects: the ones `--project` names, else every project not
+  declared `default: false`. It cannot know yet which projects hold a test once the file and grep filters apply, so
+  it also checks a top-level project the filters leave with no test.
+- **The reporter**, on Playwright 1.62 and later, then checks the dependency and teardown projects of the projects
+  that hold a test: `npx playwright test tests/api/` checks no `setup` project only another project depends on, nor
+  its teardown. It runs before `--shard` and `--last-failed` narrow the run, so it checks dependencies other shards,
+  or tests that passed last time, need.
+
+Where the reporter skips the second stage (an older Playwright, command-line reporters without Piwi's, Playwright's
+test MCP server), the global setup checks the dependency and teardown projects too. Without Piwi's global setup, and
+in later runs of a test server that runs it once (the VS Code extension's default), the reporter checks every project
+the run runs, on Playwright 1.62 and later, after the run registers.
 
 The check runs from the machine that runs Playwright. A browser on a grid (`connectOptions`) reaches the app from the
 grid's network instead, unless the `exposeNetwork` rule covers the app's host and port. For such a base URL, the reporter says
@@ -5365,23 +5380,10 @@ setup. A CI job is told by its provider's variable (`GITHUB_ACTIONS`, `GITLAB_CI
 
 A spec file that imports `test` from `@playwright/test` instead of your [capture fixtures](/guide/capture-fixtures)
 has no view: the log names the first one. A CI run without a view logs why instead, for a reason
-[Check availability](#check-availability) lists, with the error the instance answered.
+[Live view availability](./live-view-availability) lists, with the error the instance answered.
 
 Turning it off ends every view at once. Turned on again, a run that had a view and still runs gets it back within a
 minute.
-
-## Check availability
-
-A running run's **Tests** tab says **Live view available**, or what is missing, its help giving the step:
-
-| It says | Why, and what to do |
-|---|---|
-| **Live view off** | A Project admin turns it on for the next runs, from its help. |
-| **Live view unavailable** | The run has no key: it started before the setting was on, without `wrapConfig`'s global setup, while the instance did not answer that setup, or with `streaming` off. Start a new run. |
-| **Live view waiting** | No worker is connected yet: they are starting. |
-| **No worker connected** | Tests run without one: the specs import `test` from `@playwright/test`, not the [capture fixtures](/guide/capture-fixtures). |
-| **Not shared live** | The run is on a developer's machine: they [share it](./share-live). |
-| **Watch** says nothing has come for 35 seconds | A reverse proxy buffers the live view's streams: turn its buffering off ([Reverse proxy](/operate/deployment#reverse-proxy-https)). |
 
 ## Watch a worker
 
@@ -5430,8 +5432,11 @@ lane's worker left, as the live view turns off, or as you close it. A view that 
 **Masked in the worker**, with `@piwitests/reporter` 0.64.0 or later (an older one masks nothing): before an image
 leaves it, the worker paints over password fields, fields whose `autocomplete` asks for a one-time code or a card's
 number or code, and the project's **Masked elements** (Playwright locators). While one shows, two images a second go at
-most. A zoomed-in page sends no image. A secret in the page's own text still shows; the caption and the log hide
-credentials and typed text. The workers reach the dashboard with a key
+most. A zoomed-in page sends no image. While a page's viewport is not the one Playwright set, the images the
+worker takes of the page in place of a frame do not go, and after three since the last image the view says why,
+until an image goes again; a frame of the page's own screencast still goes when the masks' reads around it agree. A secret in the
+page's own text still shows; the caption and the log hide credentials and typed text. The workers reach the dashboard
+with a key
 the run got as it registered: it opens this run's live view and nothing else, ends with the run, and is never in the
 environment of the tests, their hooks or their fixtures. The dashboard keeps the key's SHA-256 digest with the run,
 never the key, so a dashboard that restarts takes it back from the workers while the run lasts.
@@ -5452,6 +5457,7 @@ never the key, so a dashboard that restarts takes it back from the workers while
 
 - [Page events, text and filmstrip](./live-view-layers): what the page and its requests said, beside the image
 - [Watch all workers](./watch-all): every worker's page at once, and following what needs attention
+- [Live view availability](./live-view-availability): what a running run's **Tests** tab says of its live view
 - [Hold a failing CI test](./hold-ci-failure): a CI failure waits while someone who may control the run watches it
 - [Pause a CI test](./pause-ci-test): pause, resume and end a CI test you watch
 - [Stuck tests](./stuck-tests): a test past its usual time
@@ -5460,6 +5466,28 @@ never the key, so a dashboard that restarts takes it back from the workers while
 - [Runs window](./runs-window): the live view of a test your editor runs, with its controls
 - [Desktop app runs](./desktop-runs): the desktop app's runs, and Share live from its tray
 - [Failure evidence](./evidence): what a finished test keeps
+
+<!-- https://piwitests.dev/features/live-view-availability -->
+
+# Live view availability
+
+A running run's **Tests** tab says whether its [live view](./live-view) can be watched: **Live view available**, or
+what is missing, its help giving the step:
+
+| It says | Why, and what to do |
+|---|---|
+| **Live view off** | A Project admin turns it on for the next runs, from its help. |
+| **Live view unavailable** | The run has no key: it started before the setting was on, without `wrapConfig`'s global setup, while the instance did not answer that setup, or with `streaming` off. Start a new run. |
+| **Live view waiting** | No worker is connected yet: they are starting. |
+| **No worker connected** | Tests run without one: the specs import `test` from `@playwright/test`, not the [capture fixtures](/guide/capture-fixtures). |
+| **Not shared live** | The run is on a developer's machine: they [share it](./share-live). |
+| **Watch** says nothing has come for 35 seconds | A reverse proxy buffers the live view's streams: turn its buffering off ([Reverse proxy](/operate/deployment#reverse-proxy-https)). |
+
+## Related
+
+- [Live view of a run](./live-view): turn it on, watch a worker, and what is sent
+- [Share a local run live](./share-live): let a teammate watch a run on your machine
+- [Capture fixtures](/guide/capture-fixtures): the worker side of the view
 
 <!-- https://piwitests.dev/features/watch-all -->
 
