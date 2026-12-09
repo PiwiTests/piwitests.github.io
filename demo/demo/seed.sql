@@ -3185,6 +3185,9 @@ ALTER TABLE `test_runs` ADD `p95_test_duration` integer;
 DROP INDEX `idx_test_runs_cases_failure_cluster_id`;
 CREATE INDEX `idx_test_runs_cases_cluster_created` ON `test_runs_cases` (`failure_cluster_id`,`created_at`);
 
+DROP INDEX `idx_test_runs_cases_case_created`;
+CREATE INDEX `idx_test_runs_cases_case_created` ON `test_runs_cases` (`test_case_id`,`created_at`,`test_run_id`);
+
 BEGIN TRANSACTION;
 
 -- Tags
