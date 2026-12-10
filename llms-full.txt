@@ -2529,7 +2529,8 @@ chain in the locator index, per branch. See [Who uses a locator](./locator-usage
 ## Test run detail
 
 `/test-runs/:id`: one run. The header carries the status, the primary action ([**Copy retry command**](./ci-rerun) on a red run,
-the HTML report on a green one) and one facts line, and a **count bar** filters the tests by status. While it runs,
+the HTML report on a green one), the [branch](./branches), pull request and commit it tested under the title, one
+facts line, and a **count bar** that filters the tests by status. While it runs,
 results stream in and the tab title shows its progress. When ingest left something out or rebuilt
 it, the facts line counts **ingest notes** and **Details** lists them: steps and console entries over the
 [ingest caps](/reference/configuration#ingest-limits), traces not stored, evidence rebuilt from a trace, and the
@@ -2707,10 +2708,10 @@ Every run Piwi stores is tagged with the git **branch** it came from, and that b
 On CI, git alone is unreliable: a pull-request checkout is usually a detached `HEAD`, so `git rev-parse` reports the literal string `HEAD` instead of a branch. The reporter resolves the real branch through a fallback chain instead:
 
 1. **`PIWI_BRANCH`** — an explicit operator override, when you want to name the branch yourself.
-2. **The CI provider's branch variables** — `GITHUB_HEAD_REF` / `GITHUB_REF_NAME` on GitHub Actions, the merge-request and commit refs on GitLab, and the equivalents for CircleCI, Travis, Azure, Jenkins and Bitbucket. On a pull-request build the **source** branch wins over the plain ref, so the run records the branch under test.
+2. **The CI provider's branch variables** — `GITHUB_HEAD_REF` / `GITHUB_REF_NAME` on GitHub Actions, the merge-request and commit refs on GitLab, and the equivalents for CircleCI, Travis, Azure, Jenkins and Bitbucket. A Jenkins job that is not a multibranch pipeline has no `BRANCH_NAME`: the reporter reads the GitHub Pull Request Builder's `ghprbSourceBranch`, then the Git plugin's `GIT_LOCAL_BRANCH`, then `GIT_BRANCH` without its remote (`origin/develop` records `develop`). Freestyle jobs and declarative pipelines set them, a scripted pipeline does not: set `PIWI_BRANCH` there. On a pull-request build the **source** branch wins over the plain ref, so the run records the branch under test.
 3. **`git rev-parse --abbrev-ref HEAD`** — the local answer, used only when it is a real branch. A detached `HEAD` is discarded rather than recorded.
 
-When the provider exposes it, the reporter also captures the **pull-request number**, so [pull-request feedback](/features/pr-feedback) can look the PR up exactly instead of guessing from the branch name, and the pull request's **target branch** (`GITHUB_BASE_REF`, `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`, `SYSTEM_PULLREQUEST_TARGETBRANCH`, `BITBUCKET_PR_DESTINATION_BRANCH`, Jenkins' `CHANGE_TARGET`, Travis' `TRAVIS_BRANCH` on a PR build), which becomes the run's **base branch** — the branch baselines fall back to. Set `PIWI_BASE_BRANCH` to name it yourself. Branch, PR and base-branch detection happen automatically as part of the reporter's git metadata collection (`collectScmInfo`) — see [CI & sharding → What gets detected](/guide/ci#what-gets-detected).
+When the provider exposes it, the reporter also captures the **pull-request number**, so [pull-request feedback](/features/pr-feedback) can look the PR up exactly instead of guessing from the branch name, and the pull request's **target branch** (`GITHUB_BASE_REF`, `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`, `SYSTEM_PULLREQUEST_TARGETBRANCH`, `BITBUCKET_PR_DESTINATION_BRANCH`, Jenkins' `CHANGE_TARGET` or `ghprbTargetBranch`, Travis' `TRAVIS_BRANCH` on a PR build), which becomes the run's **base branch** — the branch baselines fall back to. Set `PIWI_BASE_BRANCH` to name it yourself. Branch, PR and base-branch detection happen automatically as part of the reporter's git metadata collection (`collectScmInfo`) — see [CI & sharding → What gets detected](/guide/ci#what-gets-detected).
 
 ## The default branch
 
@@ -20516,10 +20517,11 @@ When `collectScmInfo` is enabled (default), the reporter collects:
 The branch is resolved through a fallback chain so a CI pull-request build never records the literal
 `HEAD` git reports on a detached checkout: an explicit `PIWI_BRANCH` override, then the CI provider's
 branch variables (`GITHUB_HEAD_REF`/`GITHUB_REF_NAME`, `CI_MERGE_REQUEST_SOURCE_BRANCH_NAME`/
-`CI_COMMIT_REF_NAME`, `CIRCLE_BRANCH`, and the equivalents for Travis, Azure, Jenkins and Bitbucket),
+`CI_COMMIT_REF_NAME`, `CIRCLE_BRANCH`, Jenkins' `CHANGE_BRANCH`/`BRANCH_NAME`/`ghprbSourceBranch`, then the Git
+plugin's `GIT_LOCAL_BRANCH`/`GIT_BRANCH` without its remote, and the equivalents for Travis, Azure and Bitbucket),
 then the local git checkout. On a pull-request build the target branch (`GITHUB_BASE_REF`,
 `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`, `TRAVIS_BRANCH` on a Travis pull-request build, `SYSTEM_PULLREQUEST_TARGETBRANCH`,
-`BITBUCKET_PR_DESTINATION_BRANCH`, `CHANGE_TARGET`, or `PIWI_BASE_BRANCH` to name it yourself) is
+`BITBUCKET_PR_DESTINATION_BRANCH`, `CHANGE_TARGET`/`ghprbTargetBranch`, or `PIWI_BASE_BRANCH` to name it yourself) is
 recorded as the run's **base branch**, which [baselines](/guide/concepts#baseline-last-green-run) fall
 back to when the branch has no history of its own.
 
