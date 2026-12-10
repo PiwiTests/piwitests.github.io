@@ -1,0 +1,1 @@
+import"./86GvoC1B.js";new Set(`the and for with from your you our this that les des une pour avec par sur aux dans vos votre nos notre`.split(` `));function e(e){let t=e.changed+e.renamed+e.moved,n=[];return e.added&&n.push(`+${e.added}`),e.removed&&n.push(`−${e.removed}`),t&&n.push(`~${t}`),n.length>0?n.join(` `):`no changes`}export{e as t};

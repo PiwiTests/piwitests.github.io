@@ -894,7 +894,7 @@ The shallow clone `actions/checkout` makes is enough for the reporter: Piwi read
 
 ```yaml
 e2e:
-  image: mcr.microsoft.com/playwright:v1.65.1-noble   # the version of your @playwright/test
+  image: mcr.microsoft.com/playwright:v1.66.0-noble   # the version of your @playwright/test
   script:
     - npm ci
     - npx playwright test
@@ -1278,8 +1278,8 @@ README](https://github.com/PiwiTests/piwi/tree/main/packages/turbo#experimental-
   static assets. Keep `keepStaticCache` off for an app that changes a file at the same URL between tests with no
   lifetime of its own, or fetches a cacheable response as a page unloads.
 - `earlyInjection` (Chromium) creates the script Playwright's actions run through while each page loads, rather than
-  at its first action, and `fastTraces` makes traces cheaper: no request for the script bodies they leave out, and on
-  Chromium fewer waits for DOM snapshots.
+  at its first action, and `fastTraces` (Chromium) makes traces cheaper: a call does not wait for its DOM
+  snapshots.
 - `fastStackTraces` skips source map lookups for Node and `node_modules` frames and, with other hooks, the stacks
   the server captures for each evaluation and call, and on Chromium for each command.
 
@@ -3734,8 +3734,8 @@ Under the page, the details of the selected action follow the selection:
   the sources, opened in your editor from its path.
 - **Attachments**: what it and the steps under it attached (`testInfo.attach`), from the execution's files when the
   reporter kept them, else from the trace; an image and a short text show in place. The expected, actual and
-  diff images of a failed `toHaveScreenshot` show as one comparison: the **Diff**, the two images **Side by side**, or
-  one over the other behind a **Slider**.
+  diff images of a failed `toHaveScreenshot` show as one comparison: the **Diff**, the two images **Side by side**, one
+  over the other behind a **Slider**, or alternating (**Blink**).
 - **Metadata**: the Playwright version, the browser and platform, the test's timeout, how the page was emulated, and
   what the trace holds or was recorded without.
 
@@ -7007,6 +7007,8 @@ Before you change an element — rename a label, remove a `data-testid`, replace
 
 Playwright reports the full locator chain on every locator step: `getByRole('form', { name: 'Shipping' }).getByLabel('Country')`, not only the last call. Piwi already stores those steps for every execution, passing ones included, so it indexes each chain with the action that used it (`Select option`, `Expect toHaveValue`, …) and the call site (`file:line:col`, often a page-object method). Nothing extra is captured while tests run: the index works with the reporter alone, and with [locator healing](./locator-healing) turned off.
 
+With `locateOnlyVisible` (Playwright 1.66 and later), Playwright reports each action's chain with `visible()` added before every `first()`, `last()` and `nth()` and at its end. Piwi stores the chain as the test wrote it, without them, for a project whose `use` turns the option on, and with the [capture fixtures](../guide/capture-fixtures) for a file or a context that does. A `visible()` the test wrote in one of those places reads the same, so it goes too. A run [imported from a blob report](../guide/importing-runs) keeps the chains as Playwright reported them.
+
 ## The Locators tab
 
 An execution's evidence card has a **Locators** tab listing every locator the test used, in order, with the action and the call site. The count beside each one is how many tests in the project use the same chain. A test case's page shows the same list for its latest execution.
@@ -7281,7 +7283,7 @@ git switch --detach 9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d
 # Install dependencies
 npm ci
 # Pin Playwright to the run's version
-npm install -D @playwright/test@1.65.1
+npm install -D @playwright/test@1.66.0
 # Install the browser
 npx playwright install chromium
 # Run the failing test
@@ -9743,8 +9745,10 @@ The [API](https://piwitests.dev/demo/settings/api) (`/settings/api` on your inst
 - A module whose top-level code calls its own functions, a table built on import, counts for every test that loads it.
 - A function a minifier inlines into another counts for the file it was inlined into.
 - Chromium drops the coverage of a document the page leaves, so each document is read as it goes: the capture adds a
-  `beforeunload` listener in an isolated world, out of the page's reach, and the debugger stops on it for that read. A
-  document left without `beforeunload` (a crash) keeps only what an earlier read saw.
+  `beforeunload` listener in an isolated world, out of the page's reach, and the debugger stops on it for that read.
+  A `goto`, `reload`, `goBack` or `goForward` of the test waits for that read before it runs, since Chrome Headless
+  Shell 160 and later skip that stop for them. A document left without `beforeunload` (a crash) keeps only what an
+  earlier read saw.
 - On a page open before the test, what ran there before counts only if it runs again, and what a page runs on its own
   meanwhile (a timer, a poll) counts too.
 - Reach is per branch: a branch's own runs replace its tests' reach, and the default branch's stands in for the rest.
@@ -11399,7 +11403,7 @@ run runs on, with a reporter newer than 0.68.0, while the worker runs a test: be
 (**Piwi: Open the trace so far**), in the JetBrains **Worker** tab, and in a watched page's head in the Runs window
 and the tray. The editor service or the desktop app's server asks the worker where its trace grows,
 checks that file, and starts the viewer with your project's own Playwright; the path never leaves it, and each tool
-hears why when the viewer does not start. Playwright 1.59 to 1.65 shows the trace as it stood when it opened: close
+hears why when the viewer does not start. Playwright 1.59 to 1.66 shows the trace as it stood when it opened: close
 it and choose the button again for what came since.
 
 It shows only where it can open: the machine has a display (on Linux, `DISPLAY` or `WAYLAND_DISPLAY` set), the tool
