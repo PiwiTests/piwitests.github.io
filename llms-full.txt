@@ -1983,9 +1983,9 @@ again and the retry imports it in full.
 
 If you kept `test-results/` from a CI job rather than a blob report, upload the `trace.zip` files inside it. Each one
 rebuilds its execution from what the trace recorded: the test's title and describe blocks, its spec file and line, its
-timeout, browser and emulation settings, its start time and duration, its steps, its browser console, and — when the
-test failed — the error with its call log, so it clusters like any other failure. A caught action error
-(`click().catch(() => {})`) leaves it passed.
+timeout, browser and emulation settings, start time and duration, steps, browser console, annotations, stdout, stderr
+and attachments, and — when the test failed — the error with its call log, so it clusters like any other
+failure. A caught action error (`click().catch(() => {})`) leaves it passed.
 
 **Traces you select together become one run.** A trace carries no notion of the run it belonged to, so Piwi treats the
 selection as the run — which is what you want when the files came from a single CI job. Upload a trace on its own and
@@ -2067,8 +2067,8 @@ instead of failing mid-upload.
 
 - **Sharded runs import separately.** A blob report that is one shard of a larger run becomes its own run in Piwi —
   shards are not merged. The import summary flags this when it detects one.
-- **Traces carry less than reports.** No annotations, no worker index, no `didnotrun` tests, no step subtitles or
-  params, and no screenshots or videos — a trace holds only itself.
+- **Traces carry less than reports.** No worker index, no `didnotrun` tests, no step subtitles or params, and no
+  screenshots or videos — a trace holds only itself.
 - **Administrators only.** Importing can create projects and back-dates history, so no project role grants it.
 - **One archive per request.** The page handles batching for you.
 
@@ -2761,7 +2761,7 @@ Notification subscriptions can filter by branch and alert only on the default br
 
 - **Views read the default branch by default.** Analytics counts each project's default branch (plus runs with no branch) until you pick branches or *All branches* (see [Branch policy](./analytics#branch-policy)). The flaky leaderboard does the same unless you scope it, with the [fallbacks](#the-default-branch) while the default branch is unknown. Both read a project's default environment too, when it has one.
 - **Branches are a run dimension, not entities.** There is no per-branch merge-readiness verdict, branch-class gate policy, or retention by branch class.
-- **A run needs a resolvable branch.** A purely local run with no CI variables, a detached `HEAD`, and no `PIWI_BRANCH` records no branch at all, so it will not appear under any branch filter.
+- **A run needs a resolvable branch.** A purely local run with no CI variables, a detached `HEAD`, and no `PIWI_BRANCH` records no branch at all, so it will not appear under any branch filter. A run the [desktop app](./desktop) starts in a throwaway worktree of a commit (Reproduce here, a bisect step, a Flake Lab run) records the branch of the run it starts from (for Flake Lab, the test's latest failure), or none when git would refuse that name.
 
 ## Try it in the demo
 
@@ -2844,7 +2844,10 @@ Two ways to compare against something else:
 - **Commits since the baseline** — the commit range, a copyable `git log` command and, when the SCM host is known, a link to the commits.
 - **Deployed to Staging**, for a run of a [deployed environment](./deployed-environments) — the application's commit
   each run tested, the application's commits between them, and the environment's deploy markers between the two runs.
-- **Environment changes** — the fields that differ (environment, branch, CI provider, browsers, and the [test order](#shuffled-runs) of a shuffled run), in *This run* / *Baseline* columns. The browsers are those of the Playwright projects each run ran: the ones `--project` selects, the projects they depend on, and their teardown projects.
+- **Environment changes** — the fields that differ (environment, branch, CI provider, browsers, and the [test order](#shuffled-runs) of a shuffled run), in _This run_ / _Baseline_ columns. The browsers are those of the Playwright projects each run ran: the ones `--project` selects, the projects they depend on, and their teardown projects.
+
+Each test is compared with itself in the same Playwright project, so a run of several projects can list a test once
+per project, and each row then names its project.
 
 <figure>
   <img src="/screenshots/run-changes.png" alt="Run Changes tab showing the baseline selector, the test that newly started failing, the slower and faster tests, the commits landed since the baseline and the deploys between the two runs">
@@ -4867,7 +4870,7 @@ The [live demo](https://piwitests.dev/demo/) cannot run the lab but holds experi
 
 - [E2E Checkout › should apply discount code](https://piwitests.dev/demo/test-cases/9?tab=flakiness): A cart delay reproduced it 3 times in 4 against a clean control.
 - [UI Components › Table pagination works correctly](https://piwitests.dev/demo/test-cases/35?tab=flakiness): One suspect reproduced it and one did not, a first fix still failed and the second is verified, so its quarantine is proposed for release.
-- [UI Components › Flake Lab tab](https://piwitests.dev/demo/projects/3?tab=flake-lab): Where each flaky test of the project stands in the lab, and the command it needs next.
+- [E2E Checkout › Flake Lab tab](https://piwitests.dev/demo/projects/1?tab=flake-lab): Where each flaky test of the project stands in the lab, and the command it needs next.
 
 ## Related
 
@@ -7253,9 +7256,7 @@ The plan also names one Playwright command for the affected tests, by file and t
 
 ## The next step
 
-The cluster and the [execution](./evidence#one-execution-diagnosis-first) page lead with a single **Next** line — one action, with a word on why. A policy picks it from what the page knows, first match wins: open a **blocking** failure, **open the run** when the run stopped before the test, **mark resolved** a verified-but-open cluster (unless the diagnosis verified the fix and its patch still applies at the fix's commit: the patch comes first, with *Mark resolved* in its menu) or one whose ticket is Done and that stopped failing, **replace the locator** when [healing](./locator-healing) has one, **apply the diagnosed patch** (or follow the diagnosis when its patch is stale, unchecked, missing or already landed), **see what changed** when a fix regressed (ahead of the diagnosis once a verified fix landed the patch), **verify the flake fix** under the condition a
-[Flake Lab](./flake-lab) experiment reproduced, **reproduce the flake** under its top untested suspect, **compare
-attempts** on a retry pass or a newly flaky test, **re-run in CI** for a crash or failed navigation (with [`run:control`](/operate/project-access#what-each-role-can-do)), **diagnose with AI**, else **reproduce locally**. A step that copies a change says where it comes from: the AI diagnosis with its confidence (and its summary when [**Most likely**](/reference/clues#most-likely) shows another explanation), or locator healing and what it captured the locator from. For a code change the line shows the change itself, up to six lines of the patch or the failing and the recommended locator, with how many lines it leaves out. **Copy apply command** copies `git apply` with the whole patch inline, to run at the repository root (bash, zsh, Git Bash) (**Download .patch** is the portable route), **Copy locator** copies the recommended locator (the primary without a line to rewrite), and **Full patch** opens the whole patch in the Diagnosis section. Where the fix is a code change, the step's **···** menu also holds **Copy retry command**; every other action lives in the toolbox below.
+The cluster and the [execution](./evidence#one-execution-diagnosis-first) page lead with a single **Next** line — one action, with a word on why. A policy picks it from what the page knows, first match wins, in [the order](/reference/clues#next-step) the clue rules list. A step that copies a change says where it comes from: the AI diagnosis with its confidence (and its summary when [**Most likely**](/reference/clues#most-likely) shows another explanation), or locator healing and what it captured the locator from. For a code change the line shows the change itself, up to six lines of the patch or the failing and the recommended locator, with how many lines it leaves out. **Copy apply command** copies `git apply` with the whole patch inline, to run at the repository root (bash, zsh, Git Bash) (**Download .patch** is the portable route), **Copy locator** copies the recommended locator (the primary without a line to rewrite), and **Full patch** opens the whole patch in the Diagnosis section. Where the fix is a code change, the step's **···** menu also holds **Copy retry command**; every other action lives in the toolbox below.
 
 <figure>
   <img src="/screenshots/next-step-change.png" alt="The Next line of a failure cluster: Replace the locator, the edit it copies as a diff under its call site, where the edit comes from, and the Copy apply command button">
@@ -7311,7 +7312,7 @@ An open cluster often isn't new — the same failure, or one close to it, was fi
 
 A match is scored deterministically (the same fingerprint family: error kind, masked message, masked locator; the same failing locator; the same spec file or test), and, when an [embedding model](/guide/ai-provider#model-roles) stored vectors for both clusters with the same model, by their similarity too; no model is called. The top three matches are shown, each with **when** it was resolved, the **commit** that fixed it (linked when the repository host is known), **how long** it stayed open, the triage note, the earlier diagnosis and its thumbs feedback (a diagnosis rated unhelpful shows only the thumbs-down, never its text), and one short reason it matched ("same error and locator", "same spec, similar message (0.91)"); the Markdown export and the MCP tool also name its owner. Nothing matches → the section renders nothing, no empty-state noise.
 
-**Apply the same triage** adds the earlier cluster's triage note below the open one's, prefixed `Same as cluster #N:` so the history reads as an intentional reuse; the lines already in the note stay, those Piwi added since the page loaded included. It never changes the open cluster's status — a new cluster is never marked resolved just because an old one was. The same top match is fed to the AI diagnosis as a *Previously fixed similar failure* clue, so the model can reuse a known fix rather than re-derive it.
+**Apply the same triage** adds the earlier cluster's triage note below the open one's, prefixed `Same as cluster #N:` so the history reads as an intentional reuse; the lines already in the note stay, those Piwi added since the page loaded included. It never changes the open cluster's status — a new cluster is never marked resolved just because an old one was. The same top match is fed to the AI diagnosis as a _Previously fixed similar failure_ clue, so the model can reuse a known fix rather than re-derive it.
 
 ## Try it in the demo
 
@@ -19479,7 +19480,7 @@ failed again or passed, then the cluster it joins, its status and its issue. It 
 
 The **one recommended action** a failure page leads with, chosen by a policy rather than offered as a menu: apply a
 diagnosed patch, replace a broken locator, reproduce locally, re-run in CI, mark a cluster resolved. Every other action
-lives in the toolbox. The policy and its order: [Fix plans](/features/fix-plans#the-next-step).
+lives in the toolbox. The policy and its order: [Clue rules](/reference/clues#next-step).
 
 ### Cluster state
 
@@ -21375,10 +21376,10 @@ as a [steps file](/reference/steps-format#checks) is, and a file whose steps fai
 # Clue rules
 
 A **clue** is a one-line finding a deterministic rule draws from the evidence Piwi already stores for a failing
-execution; no model is involved. This page lists every rule, the stories that chain them, and how the
-[**Most likely**](#most-likely) line picks what it shows. The same clues are handed to the
-[AI diagnosis](/features/ai-diagnosis) as evidence to confirm or refute. Where clues appear on the page:
-[Failure evidence](/features/evidence#clues).
+execution; no model is involved. This page lists every rule, the stories that chain them, how the
+[**Most likely**](#most-likely) line picks what it shows, and the order in which the [**Next**](#next-step) line picks
+its action. The same clues are handed to the [AI diagnosis](/features/ai-diagnosis) as evidence to confirm or refute.
+Where clues appear on the page: [Failure evidence](/features/evidence#clues).
 
 ## Rules
 
@@ -21444,6 +21445,32 @@ agree*), all the clues when the top clue leads and others exist, or, under a dia
 A story or a clue marks the evidence its clues cite; a diagnosis cites sections, not rows. When the
 [Next](/features/fix-plans#the-next-step) step's change comes from a diagnosis that Most likely does not show, its line
 names that diagnosis and its summary.
+
+## Next step
+
+The **Next** line of the execution page and the cluster page shows one action, picked by one policy from what the page
+knows. The first match wins:
+
+1. open a **blocking** failure;
+2. **open the run** when the run stopped before the test;
+3. **mark resolved** a verified-but-open cluster, unless the diagnosis verified the fix and its patch still applies at
+   the fix's commit (the patch comes first, with *Mark resolved* in its menu), or one whose ticket is Done and that
+   stopped failing;
+4. **open the fix commit** of a resolved cluster whose verified fix put the diagnosed patch in the code, or read the
+   diagnosis when Piwi cannot link the repository's host;
+5. **replace the locator** when [healing](/features/locator-healing) has one;
+6. **apply the diagnosed patch**, or follow the diagnosis when its patch is stale, unchecked, missing or already
+   landed;
+7. **see what changed** when a fix regressed (ahead of the diagnosis once a verified fix landed the patch);
+8. **verify the flake fix** under the condition a [Flake Lab](/features/flake-lab) experiment reproduced;
+9. **reproduce the flake** under its top untested suspect;
+10. **compare attempts** on a retry pass or a newly flaky test;
+11. **re-run in CI** for a crash or failed navigation (with
+    [`run:control`](/operate/project-access#what-each-role-can-do));
+12. **diagnose with AI**;
+13. else **reproduce locally**.
+
+What each action copies and offers: [Fix plans](/features/fix-plans#the-next-step).
 
 ## Related
 
@@ -21710,7 +21737,8 @@ The graph stays proportional to the application's surface, not its data volume:
 - **Old nodes retire.** A node unseen for 30 complete default-branch runs leaves the graph, unless an open, snoozed
   or accepted gap other than *Surface drift* is about it: that node stays until the gap is closed or dismissed, and a
   *Surface drift* gap closes with its node. With a [retention period](/operate/storage#data-retention), a node goes
-  with the runs that saw it, whatever gap is about it.
+  with the runs that saw it, whatever gap is about it. Runs count by when they started, so a node seen only in an
+  [imported](/guide/importing-runs) past run is old however recently it was imported.
 
 ## Related
 
