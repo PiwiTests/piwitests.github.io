@@ -3268,7 +3268,8 @@ every CI attempt and so has no Flakiness tab, or for a date computed outside the
 Run the test with CI's time zone and `LANG`, as its runner snapshot shows them.
 
 From Piwi, make them the project's [run variables](/features/run-variables): a project admin adds a `TZ` row and a
-`LANG` row in **Project → Settings → Run variables**. Every run Piwi starts for the project then gets them:
+`LANG` row in **Project → Settings → Run variables**, or clicks **Use CI's time zone** beside a time zone suspect on
+the Flakiness tab. Every run Piwi starts for the project then gets them:
 [Run on my machine](/features/run-on-my-machine) from the desktop app or [Piwi Runner](/features/piwi-runner), and the
 editors' runs. Every command Piwi gives to copy, such as a run's retry command, starts with them. Run on my machine
 is experimental and off until an administrator turns it on; a copied command needs no app. Run variables apply to
@@ -4470,6 +4471,13 @@ the server reported it.
   image and the browser version are listed as context.
 - **MCP**: `get_run` returns the run's `environments`.
 
+A run Piwi starts for the project ([desktop app, Run on my machine, the editors](./run-variables#where-they-apply))
+gets the [run variables](./run-variables) of the project and of the environment it runs on. When they set `TZ`, `LANG`,
+`LC_ALL` or `LC_TIME`, the runner's time zone, `TZ` and locale variables read **set by run variables** on the run page,
+in the Changes tab and in the State tab's diff, so a time zone that moved because of a setting is not mistaken for a new machine. The runner
+records only which of those four names the run variables held (`runVariableNames`), never a value, and the label alone
+is never a change.
+
 A run from an older reporter, or with collection off, shows nothing: it was never recorded, and is never read as a
 change. Host names are left out of exports and share links.
 
@@ -4494,11 +4502,22 @@ $env:TZ='UTC'; $env:LANG='en_US.UTF-8'; npx playwright test
 On Windows, `LANG` changes the locale of neither Node.js nor the browser, and a browser may not follow `TZ`, so the
 PowerShell command reproduces neither reliably: set `use.timezoneId` and `use.locale` in the Playwright config
 instead.
+
+To run every test Piwi starts for the project in CI's time zone or locale, make them [run variables](./run-variables).
+When a flaky test's failures share CI's time zone or locale and its passes another, the suspect on the **Flakiness**
+tab has **Use CI's time zone** (or **Use CI's locale**); so does a requested run's runner time zone or locale in the
+**Changes** tab. The value is the one the runner of the project's latest CI run on the default branch recorded, and the
+button shows only to a member who can manage the project, while the run variables do not already hold it. It saves
+nothing: it says what `TZ` or `LANG` does, names the `use.timezoneId` or `use.locale` line a browser on Windows needs
+and the environments whose own run variables set it over the project's, and opens the run variables setting with the
+variable filled in, for you to save.
+
 [Fails on CI, passes locally](/recipes/fails-on-ci) walks through it from the run page to the fix.
 
 ## Try it in the demo
 
 - [Web Dashboard › a run on two shards in two time zones](https://piwitests.dev/demo/test-runs/75): The run’s environment names the runner of each shard: the second ran in America/New_York, which the run marks as differing between shards.
+- [Mobile Safari › Pull to refresh triggers reload](https://piwitests.dev/demo/test-cases/40?tab=flakiness): Its failures all ran on CI’s runner in UTC, and 25 repeats on the developer’s laptop in Paris passed: the runner’s time zone is a suspect, and Use CI’s time zone beside it opens the run variables with TZ=UTC filled in.
 
 ## Related
 
@@ -8836,6 +8855,10 @@ again before it runs anything: a variable refused there runs nothing, rather tha
   set of values while the editor runs; until you allow them, Piwi runs nothing for the project. A run you start in a
   terminal is yours: Piwi sets nothing there.
 
+A run Piwi starts with run variables also gets `PIWI_RUN_VARIABLE_NAMES`, their names separated by commas and never
+their values. The reporter records which of `TZ`, `LANG`, `LC_ALL` and `LC_TIME` it names, so the run's
+[environment](./run-environment) labels the time zone, `TZ` and locale variables they set.
+
 A re-run in CI passes arguments only: a CI action picks its tenant with its fixed inputs, per
 [deployment environment](./ci-actions#what-an-action-has).
 
@@ -8846,6 +8869,20 @@ own, with the same rules. A run Piwi starts for one gets the project's, then the
 value winning for a name both set, at most 20 together, and `PIWI_ENVIRONMENT` set to its key. The runs above and
 most copied commands offer the environment to pick ([where](./environments#choose-the-environment-of-a-run)); **None**,
 a fix plan's verify command and the reproduce recipe apply the project's alone.
+
+## CI's time zone and locale
+
+A test that fails on CI and passes on your machine often depends on the time zone or the locale. When a flaky test's
+failures share CI's and its passes another, its time zone or locale suspect on the
+[Flakiness tab](./flaky-tests#suspects) has **Use CI's time zone** or **Use CI's locale**, and so does a
+[requested run](./run-on-my-machine)'s runner time zone or locale in its **Changes** tab. The values come from the
+runner of the project's latest CI run on the default branch: `TZ` its time zone (`UTC`), `LANG` its `LC_ALL` or `LANG`,
+else its locale written as one (`en-US` gives `en_US.UTF-8`).
+
+The button shows to a member who can manage the project, and only while the run variables do not hold that value. It
+saves nothing: its dialog says what the variable does, names the value it replaces, and opens this setting with the
+variable filled in; **Save changes** applies it. On Windows a browser may follow neither `TZ` nor `LANG`, so the dialog
+also gives the Playwright config line that pins the browser (`use: { timezoneId: 'UTC' }`).
 
 ## Building and starting the app
 
@@ -8890,6 +8927,7 @@ An editor follows one project per folder: the one with the lowest id.
 ## Try it in the demo
 
 - [API Integration › its run variables](https://piwitests.dev/demo/projects/2?tab=settings&section=run-variables): TENANT=acme, set on every run Piwi starts for the project and in every command it gives to copy.
+- [Mobile Safari › CI’s time zone, offered as a run variable](https://piwitests.dev/demo/test-cases/40?tab=flakiness): Pull to refresh fails on CI’s runner in UTC and passes on a laptop in Paris: Use CI’s time zone beside the suspect explains TZ and opens the project’s run variables with TZ=UTC filled in, saved only when you save.
 
 ## Related
 
@@ -20566,6 +20604,11 @@ outside CI records a `piwiRunRef`, with `@piwitests/reporter` 0.68.0 or later: t
 Piwi recognizes it, an imported report as `import`, and a run a person asked for from the dashboard as `request`,
 by the server from the request token that started it: a `request` the reporter sends is dropped. You rarely set them
 yourself.
+
+A run started with [run variables](/features/run-variables) (by the desktop app, Piwi Runner or an editor) also gets
+`PIWI_RUN_VARIABLE_NAMES`, the names of its project's and its environment's run variables separated by commas, never
+their values. The runner snapshot records which of `TZ`, `LANG`, `LC_ALL` and `LC_TIME` it names as
+`runVariableNames`.
 
 A run whose workers connect to an editor or the desktop app, which steer it at their breakpoints (a run either of them
 started, or one [started in a terminal](/features/terminal-runs) that follows an editor), also records
