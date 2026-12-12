@@ -1,0 +1,1 @@
+function e(e){if(typeof e!=`string`||e.length>500||e!==e.trim())return null;let t;try{t=new URL(e)}catch{return null}return t.protocol!==`https:`&&t.protocol!==`http:`||t.username||t.password||t.pathname!==`/`||t.search||t.hash||e.endsWith(`#`)?null:t.origin}export{e as t};

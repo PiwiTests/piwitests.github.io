@@ -8242,6 +8242,9 @@ and [project binding](./issue-tracking#the-project-binding) as an issue about a 
 ## Where it is
 
 - **On a run's page**, the header's **Create issue** files an issue about the whole run.
+- **On a requested run's progress**, in [Piwi Runner](./piwi-runner) or the desktop app's Local runs, **Create issue**
+  beside **Run #78 · Open** opens that run's page in the browser with the modal open. A run of
+  [Run on my machine](./run-on-my-machine) is yours alone, so its issue is filed by you, from its page.
 - **On an execution with no failure cluster** (a passed or skipped test, or a failure not grouped), the **More
   actions** menu's **Create issue** files one about that test. An execution with a cluster files on its cluster, as
   [Issue tracking](./issue-tracking#what-it-does-exactly) describes.
@@ -11959,7 +11962,7 @@ The browser sign-in opens the instance's page with a code: check that the editor
 **Allow**. While it waits, the editor keeps the code and the page's link at hand, with **Copy code**, **Copy link**
 and **Open browser again**, for a browser that opened elsewhere. The editor receives an [API key](/operate/api-keys)
 created for you and named after it, such as "Piwi in WebStorm on macOS", which you revoke under **Settings →
-Account → [Connected apps](/features/run-on-my-machine#connected-apps)**.
+Account → [Connected apps](/features/connected-apps)**.
 
 When the environment or a `.env` names another instance, Connect saves your choice and says which source comes first.
 In a JetBrains IDE, an instance on your machine is reached at `localhost`, `127.0.0.1` or `[::1]`, whichever it
@@ -13874,7 +13877,7 @@ The tab closes, the settings say **Connected as** your name, and the instance's 
 Piwi instance**.
 
 Allowing creates an API key for your account, named after the browser, with your instance role and project roles. It is
-listed under **Settings → Account → [Connected apps](/features/run-on-my-machine#connected-apps)**, where you revoke
+listed under **Settings → Account → [Connected apps](/features/connected-apps)**, where you revoke
 it; the browser is then disconnected at its next request. **Deny**, or ten minutes without an answer, creates nothing.
 
 With [authentication](/operate/authentication) off, **Allow** only confirms the connection: there is no account to
@@ -15234,8 +15237,15 @@ What each installer needs:
 | **macOS** 13.5+ (Apple silicon) | `.dmg` |
 | **Linux** (x86-64) | `.AppImage`, `.deb` or `.rpm`, each needing a system WebKitGTK (`webkit2gtk-4.1`) |
 
+On Linux, [connecting to a team instance](./run-on-my-machine#connect-the-desktop-app) needs a Secret Service
+keychain, unlocked: GNOME Keyring, KWallet 5.97+ or KeePassXC with Secret Service on. Without one, **Connect** fails
+and the app stays disconnected.
+
 The installers, [Piwi Runner](./piwi-runner)'s too, are **unsigned**: on macOS, open the app
 once, then **Open Anyway** in **Privacy & Security**; on Windows, **More info** then **Run anyway** in SmartScreen.
+
+Install it or [Piwi Runner](./piwi-runner#piwi-runner-or-the-desktop-app), not both: the `.exe`, `.deb` and `.rpm`
+refuse while the other is installed.
 
 Its data, and how to back it up: [the desktop app's data](/operate/backup-restore#the-desktop-app).
 
@@ -15277,7 +15287,8 @@ When the tests run as another user or in a container, **Settings → Desktop app
 address and token to configure by hand. Keep the token in `PIWI_API_KEY`.
 
 A dashboard link opened in your browser opens in the app, closing its tab. A `piwi://open/<page>` link opens its
-page there, starting the app if needed (macOS: from Applications; Linux: after one run).
+page there, starting the app if needed (macOS: from Applications; Linux: after one run). A
+`piwi://connect?instance=<address>` link fills in that address on **Settings → Team instance**, and connects nothing.
 
 ## Projects from local folders
 
@@ -15713,7 +15724,7 @@ links. Each shows how long it took instead of its counts.
 # Run on my machine
 
 Run on my machine lets a signed-in person ask the desktop app or [Piwi Runner](./piwi-runner) on their own machine to
-run tests they found on the dashboard; either one is enough. The instance carries the request; the app asks them before every run, in its own window, and runs the tests
+run tests they found on the dashboard. The app asks them before every run, in its own window, and runs the tests
 in their own folder. The run it starts reports back to the instance as a **requested run**: theirs alone, and kept
 out of everything the team sees.
 
@@ -15741,11 +15752,11 @@ Turned off or declined, the instance refuses every request for that project, and
 ## Connect the desktop app
 
 In Piwi Desktop, open **Settings → Team instance**, enter the instance's address and click
-**Connect**. The app opens the instance's page, which asks you to allow **Piwi Desktop** with the code the app shows.
-Once allowed, the app keeps its key in the operating system's keychain (Keychain on macOS, Credential Manager on
-Windows, the Secret Service on Linux), never in a file, and holds its connection to the instance open while it runs.
+**Connect**. The app opens the instance's page, which asks you to allow **Piwi Desktop** with the code the app shows,
+and waits until you do. Once allowed, the app keeps its key in the operating system's keychain (Keychain on macOS,
+Credential Manager on Windows, [Secret Service](./desktop#where-it-is) on Linux), never in a file, and holds its connection to the instance open while it runs.
 An app connects to one instance at a time. **Disconnect** removes the key from the keychain; the app stays listed in
-the instance's Connected apps until you revoke it there. A key the instance revoked leaves the keychain too.
+the instance's [Connected apps](./connected-apps) until you revoke it there. A key the instance revoked leaves the keychain too.
 
 Each project's folder is linked on this machine, per instance, when its first request asks, or beforehand on
 **Settings → Team instance**, which lists them with **Unlink**. **Find it for me** looks where your runs came from, for the repository's clones and
@@ -15753,11 +15764,15 @@ in your code folders; a picked folder without the tests gets a better one offere
 
 ## Ask for a run
 
-The run button of a run (its failed tests, or all of them), an execution or a test (that test) lists your apps under
-**Where** where the capability is on and you may ask: **Run on my machine**, or **Run on my machine or CI** with
-[CI actions](./ci-actions). With an app picked, the dialog offers the run options of **Copy retry command**: headed,
-trace, repeat each, workers and, when the tests ran in more than one, the Playwright project. A request holds at most
-200 tests; a test with no recorded line is left out, and the dialog says how many.
+The run button of a run (its failed tests, or all of them), an execution (that test, or its spec file) or a test
+(that test) lists your apps under **Where** where the capability is on and you may ask: **Run on my machine**, or
+**Run on my machine or CI** with [CI actions](./ci-actions). A run's test list sends two more to your apps only: the
+tests you select, from the selection bar, and one spec file, from the play button of its row when grouped by **File**.
+
+With an app picked, the dialog offers the run options of **Copy retry command**: headed, trace, repeat each, workers
+and, when the tests ran in more than one, the Playwright project. The instance takes the tests from what the run
+stored, never from the page. A request holds at most 200 tests: past that, your apps stay disabled and the dialog
+says so. A test with no recorded line is left out, and the dialog says how many.
 
 ## In the app
 
@@ -15766,8 +15781,10 @@ the linked folder, and the exact command. Nothing runs until you click **Run**:
 
 - **The folder**: linked, with a Playwright config and `@playwright/test` installed, and every spec of the request
   inside it.
+- **The browsers** of the request's projects, read from the config when you click **Run**, since reading it runs the
+  project's code; a missing one stops the run and shows its install command and **Check again**.
 - **The commit**: the run's branch and commit against the folder's. On another commit, or with uncommitted changes, the
-  tests are picked by their titles (`--grep`) rather than by their lines, which may have moved.
+  tests are picked by title (`--grep`), not by line.
 - **One run per folder**: while another run goes on in the folder, the request waits, and is checked again once it
   ends. A command takes at most 24,000 characters.
 - **The [environment](./environments)** the request names, which an older app cannot apply, and the
@@ -15778,7 +15795,9 @@ the linked folder, and the exact command. Nothing runs until you click **Run**:
 in the app within 10 minutes ends.
 
 The app takes the command and a key for this one run from its own server, never from the page or the window. That key
-starts one run within 30 minutes and nothing else. The run shows in the app's Local runs while it goes on.
+starts one run within 30 minutes and nothing else. The run shows in the app's Local runs, with **Run #78 · Open ·
+Create issue** once it reported, kept after it ended: **Create issue** opens the run's page with its
+[Create issue](./run-issues) form open.
 
 ## Follow and stop
 
@@ -15801,24 +15820,13 @@ only you can read that holds the key of that one run. The reporter and its worke
 whatever server and credentials the config names. A file that is missing or holds no key turns the reporter off for
 the run, and it says why; on macOS and Linux, so does a file others can read.
 
-## Connected apps
-
-**Settings → Account → Connected apps** lists the apps you connected from their own window: Piwi Picker, an editor, the
-desktop app. Each shows when it connected and, for an app that runs tests, **Online now** while its connection is open
-and it called the instance within the last two minutes, or else when it was last seen. **Revoke** disconnects one: the
-instance closes the connection of an app that runs tests at once, and refuses its next call. An administrator sees the
-same list for any user in **Settings → Users → API keys**. The keys these apps hold are not listed under API keys.
-
-The instance sends a connected app each request as it is made, with the time it stops waiting, and the requests still
-waiting each time the app connects again. When a waiting request is stopped, or another of your apps takes it, the
-instance tells the others to drop it. An app can also ask for its requests instead, where a proxy cuts long connections.
-
 ## A requested run is yours alone
 
 A requested run shows to the person who asked for it, and to nobody else:
 
 - **Its own page** opens for you, and reads as not found for anyone else, as do its executions, attachments,
-  traces and reports.
+  traces and reports. Its header names the app that ran it: **Started from a run request, in Piwi Runner on your
+  machine**.
 - **The test's recent executions** list it for you, marked **On your machine**. The test's pass rate, flaky score and
   history leave it out.
 - **No list a project's members read** shows it: the project's runs, search, analytics, the MCP tools.
@@ -15838,6 +15846,7 @@ does, so you can show a teammate what happened on your machine. It appears in th
 - [Desktop app](./desktop): the app that takes requests
 - [Desktop app runs](./desktop-runs): the runs the desktop app starts and how you follow them
 - [Share links](./share-links): showing one execution to someone without an account
+- [Connected apps](./connected-apps): how each app you connected stands, and revoking one
 
 <!-- https://piwitests.dev/features/compare-with-team -->
 
@@ -15953,30 +15962,34 @@ updates…** in the system tray menu checks again; when one is found, **Install 
 signature, installs it the way it was installed (`.exe`, `.msi`, `.dmg`, `.AppImage`, `.deb` or `.rpm`) and starts
 the new version, after asking to stop the runs still going. Your connection and linked folders stay. **Settings → About**
 in its window shows the version installed and where the tray's update and log items are, with links to this page, the
-release notes and the page to report a problem. A new release's Piwi Runner files can reach the release a few minutes after the desktop app's; until then the check finds nothing new
-or fails, and the next one finds them. On a desktop that shows no tray icon, install a new version from the latest release over
-the old one.
+release notes and the page to report a problem. Piwi Runner's files can reach a release minutes after the desktop
+app's; until then **Check for updates…** says to try again soon. On a desktop that shows no tray icon, install a new
+version from the latest release over the old one.
 
 ## Piwi Runner or the desktop app
 
 You need one of the two, not both. The desktop app takes the same requests, with the same confirmation and checks,
-and adds the dashboard on your machine; a requested run can be paused, stepped and watched from either window.
-Piwi Runner is for a machine that only runs what the instance asks.
+and adds the dashboard on your machine; a requested run can be paused, stepped and watched from either window. The
+installers keep them apart, where the format can check:
 
-Installed together, they live side by side, and neither installer replaces the other: each has its own name, install
-folder, Linux package, settings, linked folders and keychain entry. Connected to the same instance, both are listed in
-**Connected apps**, and a request goes to the one you pick on the page.
+- **Windows `.exe`**: each refuses while the other app is installed, by either installer, and says so.
+- **Linux `.deb` and `.rpm`**: each conflicts with the other's package (`piwi-desktop`, `piwi-runner`).
+- **Windows `.msi` and macOS `.dmg`**: no check. Uninstall the other app first.
+
+Each app keeps its own settings, linked folders and keychain entry, so uninstalling one leaves the other's alone.
 
 ## Connect it
 
 Until it is connected, its window opens on the instance's address, with the three steps from a test there to its run
-here. It connects the way the desktop app does: enter the instance's address and click **Connect**, then allow **Piwi
-Runner** on the instance's page with the code the window shows. Its key stays in the operating system's keychain.
+here, and **Start on login**: a Piwi Runner that is not running cannot take requests. It connects the way the
+desktop app does: enter the instance's address and click **Connect**, then allow **Piwi Runner** on the instance's
+page with the code the window shows; the window waits until you do. Its key stays in the operating system's keychain
+([on Linux](./desktop#where-it-is)).
 Each project's folder is linked on the first request for it. The rest, from the confirmation to **Stop**, is described
 in [Run on my machine](./run-on-my-machine#in-the-app).
 
-Once connected, the top of the window says which instance it takes requests from, with a dot of its state: green while
-connected, amber while it connects or the instance does not answer, when a line above the runs also says that its
+The top of the window shows the version installed and, once connected, which instance it takes requests from, with a
+dot of its state: green while connected, amber while it connects or the instance does not answer, when a line above the runs also says that its
 requests reach the machine again once it answers. A click on it opens the connection's settings.
 
 **Settings** shows a section at a time: **Connection** (the instance, a button that opens it in the browser, and
@@ -15996,8 +16009,8 @@ Each run Piwi Runner starts shows in its window live, as the desktop app's runs 
 **Finish**, **Pause all** and **Resume all**, and the stopped test's page, live with **Watch**. A `page.pause()`,
 a step or a breakpoint waits in the window until you answer it, and the window comes to the front, on its runs. [**Hold failures**](./watch-a-run#hold-failures),
 a switch on each running run you attend, off until you turn it on, keeps a failing test at its line too, until you
-resume it. Once the run reported to the instance, it shows **Run #78 · Open**, which opens its page there, and keeps
-it after the run ended. A run that goes on while the window reloads shows again, with **Stop**, or **Force stop**
+resume it. Once the run reported to the instance, it shows **Run #78 · Open · Create issue**, kept after the run
+ended: **Open** opens its page there, **Create issue** that page with its [Create issue](./run-issues) form open. A run that goes on while the window reloads shows again, with **Stop**, or **Force stop**
 while it winds down.
 **Assert a region** and **Mock a request** make their code in the window, to copy: Piwi Runner has no editor and
 writes no file. A requested run cannot be [shared live](./share-live): the instance gives it no [live view](./live-view) key, since it
@@ -16017,7 +16030,8 @@ shown. The run shown has its project, when it started and how long it has run, *
 </figure>
 
 Once a run ended, its tests say how each came out, as its output tells it, a failed one with the first lines of its
-error, and it shows **Run #78 · Open** once it reported to the instance. The output keeps Playwright's colors and its
+error, and **Run #78 · Open · Create issue** once it reported, with a reminder that only you see it there: to show a
+teammate, make a [share link](./share-links) on one of its tests. The output keeps Playwright's colors and its
 last 2,000 lines, with a filter, **Go to the first error** and **Copy output**, as the
 [desktop app's](./local-runs-tray#its-output) does. **Clear finished** empties the Finished list; the window keeps the
 last 15 runs that ended in any case, never dropping one the moment it ends.
@@ -16062,6 +16076,64 @@ language Runner started in until it starts again. The [desktop app](./desktop) s
 
 - [Run on my machine](./run-on-my-machine): who may ask, how an administrator turns it on, and what a request holds
 - [Desktop app](./desktop): the other app that takes requests, with a local dashboard
+
+<!-- https://piwitests.dev/features/connected-apps -->
+
+# Connected apps
+
+**Settings → Account → Connected apps** lists the apps you connected from their own window:
+[Piwi Picker](./extension-connection), an [editor](./editor-connection), the [desktop app](./run-on-my-machine) and
+[Piwi Runner](./piwi-runner). Each was allowed on the instance's page with the code it showed, and holds a key for your
+account, with your roles.
+
+## How each stands
+
+Each shows when it connected and, for an app that runs tests, a dot of how it stands, with why when it is not green:
+
+- **Online now** (green): its connection is open and it called the instance within the last two minutes; a request
+  reaches it at once.
+- **Online, without its live connection** (amber): it called the instance within the last two minutes, but its
+  connection is closed: it is reconnecting, or a proxy cuts long connections and it asks for its requests every 15
+  seconds, so a request can wait that long.
+- **Unreachable** (red): it has not called the instance for more than two minutes, with when it was last seen: it is
+  not running on that machine, the machine sleeps, or it cannot reach the instance. Piwi Runner's **Start on login**
+  keeps it running from the moment you sign in.
+- **Never connected** (red): it was allowed, and never called the instance since.
+
+The instance sends a connected app each request as it is made, with the time it stops waiting, and the requests still
+waiting each time the app connects again. When a waiting request is stopped, or another of your apps takes it, the
+instance tells the others to drop it. An app can also ask for its requests instead, where a proxy cuts long connections.
+
+## Send a test request
+
+**Send a test request** asks one of your own apps that runs tests, when it is not unreachable, to show you it hears
+the instance. Nothing runs: the app reads no project files and starts no browser. Its window names the instance and
+who sent the request, with **It works** and **Not now**. The row follows the request without a reload, and an app takes
+one test request at a time, whichever page sends it:
+
+- **Sent**: the request waits for the app.
+- **Shown in the app**: the app took it and shows its window.
+- **Answered**: someone clicked **It works** or **Not now** in the app's window.
+- **Not answered in time**: the app did not show it within 2 minutes, or nobody answered its window within 10.
+- **Refused**: the app gave it up unanswered, for one because it started again while showing it; the row says why.
+- **Ended unanswered**: the instance ended it, for one because the app stopped calling it; the row says why.
+- **Needs an update**: the app is older than test requests; update the desktop app or Piwi Runner on that machine.
+
+A test request needs [sign-in](/operate/authentication). It is sent from the dashboard, never with an API key, and
+counts toward the same limits as a [run request](./run-on-my-machine): requests a minute, and requests waiting at once.
+It needs neither **Run on my machine** turned on nor a permission on a project, and no other app is offered it.
+
+## Revoke one
+
+**Revoke** disconnects one: the instance closes the connection of an app that runs tests at once, and refuses its next
+call. An administrator sees the same list for any user in **Settings → Users → API keys**. The keys these apps hold
+are not listed under [API keys](/operate/api-keys).
+
+## Related
+
+- [Run on my machine](./run-on-my-machine): what the desktop app and Piwi Runner do with a request
+- [Extension connection](./extension-connection): connecting Piwi Picker
+- [Editor connection](./editor-connection): connecting an editor
 
 <!-- https://piwitests.dev/features/mcp -->
 
@@ -17702,7 +17774,7 @@ dedicated CI account.
 
 Connecting the [browser extension](/features/extension-connection), an editor or the desktop app creates a key too,
 once you click **Allow** on the page it opens: it is named after the app ("Piwi Picker in Chrome on Windows") and
-listed under **Settings → Account → [Connected apps](/features/run-on-my-machine#connected-apps)**, not with these
+listed under **Settings → Account → [Connected apps](/features/connected-apps)**, not with these
 keys.
 
 <figure>
