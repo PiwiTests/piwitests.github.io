@@ -5637,7 +5637,8 @@ checkboxes says which test failed. The view moves within its panel, which stays 
 The run page holds one connection to the dashboard for everything it watches: the tiles and the full view travel
 together, and showing another worker or resizing the panel changes what it carries without opening another. The full
 view's images come at the size the panel shows them, up to 1280 by 800 pixels; a worker shown in full and as a tile
-sends the larger. Each worker sends images only while a page shows it, in full or as a tile, and nothing is stored:
+sends the larger. Each worker sends images only while a page shows it, in full or as a tile in sight (a tile out of
+view gets none until it is back), and nothing is stored:
 [what is sent, to whom, and what is kept](./live-view#what-is-sent-to-whom-and-what-is-kept) applies to every tile.
 
 A run takes 16 such pages at a time, whatever each shows, and its workers send 4 MB of images a second at most together.
@@ -11492,6 +11493,12 @@ the stopped line or the test, and its buttons (VS Code) or its right-click (JetB
 watch** on a test that can pause, **Resume**, **Step** except at a failure, and, for a run the editor started, **Stop
 the run**. A run that can hold its failures says when it does (`Hold failures on`) and turns it over from its row.
 
+## Every worker at once
+
+**Open the Runs window**, on a run's row of the **Runs** view or tab, shows every worker as a tile in an editor tab,
+as the [desktop app's](./desktop-runs-window) does (a JetBrains IDE without JCEF uses your browser). A test calling
+`waitForPerson` opens it, and so does **Every worker** on a run in Piwi Picker's [Runs window](./runs-window).
+
 ## A CI run of your branch
 
 A CI run of your branch shows beside your runs, read-only, and **Watch** opens its lanes from the team instance:
@@ -15997,8 +16004,9 @@ command. The [CLI reference](/reference/cli#runs) lists its flags.
 
 ## Limits
 
-- **The desktop app, or `npx piwi runs`.** Piwi Picker's [Runs window](./runs-window), the editors and the team
-  instance show one worker at a time.
+- **The desktop app, the editors or `npx piwi runs`.** The editors open it on the runs they start
+  ([Every worker at once](./watch-running-test#every-worker-at-once)), without the Tests panel. Piwi Picker's
+  [Runs window](./runs-window) and the team instance show one worker at a time.
 - **Run on change follows imports and code reach.** A change to a package, a fixture file the spec does not import,
   a file outside the linked folder, or an application file no recorded run reached does not run the tests again.
 - **Pages your reporter shows.** A spec without the capture fixtures shows no page in its tile, and a reporter older
@@ -19837,8 +19845,9 @@ and its result counts in no flaky score. How to turn it on and what ends it:
 
 ### Take over
 
-**A running test paused at its next call, its page handed to you.** In the desktop app, **Take over** watches the
-worker, pauses its test and turns Interact on at that stop; **Give back and resume** resumes it. How a long call
+**A running test paused at its next call, its page handed to you.** In a Runs window, **Take over** watches the
+worker, pauses its test and turns Interact on at that stop; **Give back and resume** resumes it. In an editor's
+window, **Record** at that stop records into the test. How a long call
 delays the stop: [Take over](/features/desktop-runs-window#take-over).
 
 ### Watch, Share live
@@ -22539,6 +22548,7 @@ an issue** and, on a flaky test in VS Code, **Look into this flake…**:
 | **Piwi: Go to the stopped line**, **Piwi: Show the paused page** | Open the line a test is stopped at, or an image of its page |
 | **Piwi: Turn hold failures on or off for the run** | Whether a failed test the pause bar does not show waits at its line, in this run |
 | **Piwi: Watch a worker's test**, **Piwi: Pause and watch a worker's test**, **Piwi: Open the trace so far** | [Watch a local test](/features/watch-running-test) |
+| **Piwi: Open the Runs window** | Every worker of the window's runs live, in an editor tab: [Every worker at once](/features/watch-running-test#every-worker-at-once) |
 | **Piwi: Show the stopped test's browser** | Bring a headed run's browser window to the front |
 | **Piwi: Share the stopped test's browser with Playwright tools** | [Share with Playwright tools](/features/editor-run-control#share-with-playwright-tools) |
 | **Piwi: Open the page of a run of this window** | The page of a run this window started or follows, on the instance or the desktop app |
