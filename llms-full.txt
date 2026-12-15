@@ -5710,7 +5710,7 @@ CI run or a run [shared from a developer's machine](./share-live).
 - **The worker**, by its lane (`Worker 2`, as the rows and the Timeline name it), the test it runs and its step, over
   its page.
 - **The page**, as the worker's test sees it: one image a second, 320 pixels wide, the latest alone, and the full
-  view's images for the worker shown in full. A still page shows as the tile opens, then sends none until it changes.
+  view's images for the worker shown in full, or one a second while it shows another of the test's pages. A still page shows as the tile opens, then sends none until it changes.
 - **What its test needs attention for**: where it stands [stopped](./watch-a-run#where-a-test-stopped)
   (`Stopped at a breakpoint`), or **Stuck?** once the dashboard marks it ([Stuck tests](./stuck-tests)).
 
@@ -5747,7 +5747,8 @@ A run takes 16 such pages at a time, whatever each shows, and its workers send 4
 Each page gets 1 MB of images a second at most, the latest of each worker waiting for the next second, and a page that
 reads nothing for 5 seconds is cut off, then connects again. A tile carries no call log, nor the
 [events, text or filmstrip](./live-view-layers) of the full view, and an image of 48 KB at most:
-a worker someone else watches in full at a large size says so in its tile. In a tab hidden for 10 minutes, the page
+a worker someone else watches in full at a large size says so in its tile, and one you watch in full on another of its
+pages keeps the last image that fit. In a tab hidden for 10 minutes, the page
 stops asking for tiles, and asks again as you come back. An older reporter sends its images at 640 by 400 pixels, four a
 second, whatever the view asks; the dashboard passes one a second of them to a tile.
 
@@ -16078,24 +16079,8 @@ project, its retry, how it came out and how long it took. A click on a row shows
 
 ## Tests
 
-The **Tests** panel, at the window's left, lists the tests of a folder linked to a project, as the folder's own
-Playwright lists them: a spec file, then its describes, then its tests, and a test's projects when it runs in several.
-With several folders linked, **Project** picks one; **List the tests again** lists them anew. The search box takes the
-[test search](/reference/test-search) language (`file:`, `describe:`, `tag:`, `browser:` for a project), and the
-result filter keeps the tests that failed, passed or have not run in this window. A dot shows each test's last result
-here.
-
-**Run**, on a file, a describe or a test, runs it in the [Local runs tray](./local-runs-tray), as a run you start
-there, its failures held.
-
-### Run on change
-
-**Run on change** runs a node again each time its spec file, or a file the spec imports, changes: a relative import,
-or a path alias of the `tsconfig.json` nearest the file, as Playwright reads it. A package from `node_modules` is not
-followed. A changed file of the application, in the linked folder, runs each test under the node whose
-[code reach](./code-reach) ran it, by itself, when your runs record code reach. The changes of a moment make one run, and a change while that run goes on waits for its end, the tests of
-each change gathered into the next run. These runs hold no failures. **Stop all**, under the tree, ends it for the
-folder; it also ends when the app quits.
+The **Tests** panel, at the window's left, lists the tests of a folder linked to a project and runs them, once or
+each time a file they reach changes: [Tests panel in the desktop app](./desktop-tests-panel).
 
 ## The run shown
 
@@ -16124,17 +16109,66 @@ command. The [CLI reference](/reference/cli#runs) lists its flags.
 - **The desktop app, the editors or `npx piwi runs`.** The editors open it on the runs they start
   ([Every worker at once](./watch-running-test#every-worker-at-once)), without the Tests panel. Piwi Picker's
   [Runs window](./runs-window) and the team instance show one worker at a time.
-- **Run on change follows imports and code reach.** A change to a package, a fixture file the spec does not import,
-  a file outside the linked folder, or an application file no recorded run reached does not run the tests again.
 - **Pages your reporter shows.** A spec without the capture fixtures shows no page in its tile, and a reporter older
   than the app's says to update it there. An older reporter's view draws no select list, menu, cursor or tooltip,
   and its tiles show no CPU or memory.
 
 ## Related
 
+- [Tests panel in the desktop app](./desktop-tests-panel): a linked folder's tests, run once or on each change.
 - [Local runs tray](./local-runs-tray): each run the app starts, its output, **Stop** and **Run again**.
 - [Desktop app runs](./desktop-runs): a worker's stops, its page and the code a stop makes.
 - [Watch a local test](./watch-running-test): a test's page live in each of your tools.
+
+<!-- https://piwitests.dev/features/desktop-tests-panel -->
+
+# Tests panel in the desktop app
+
+The [Runs window](./desktop-runs-window) of the [desktop app](./desktop) has a **Tests** panel at its left: the tests
+of a folder linked to a project, which it runs once, or again each time a file they reach changes.
+
+## The tree
+
+The panel lists the tests as the folder's own Playwright lists them: a spec file, then its describes, then its tests,
+and a test's projects when it runs in several. With several folders linked, **Project** picks one; **List the tests
+again** lists them anew. The search box takes the [test search](/reference/test-search) language (`file:`,
+`describe:`, `tag:`, `browser:` for a project), and the result filter keeps the tests that failed, passed or have not
+run in this window. A dot shows each test's last result here.
+
+**Run**, on a file, a describe or a test, runs it in the [Local runs tray](./local-runs-tray), as a run you start
+there, its failures held.
+
+## Run on change
+
+**Run on change** runs a node again each time its spec file, or a file the spec imports, changes: a relative import,
+or a path alias of the `tsconfig.json` nearest the file, as Playwright reads it. A package from `node_modules` is not
+followed. A changed file of the application, in the linked folder, runs each test under the node whose
+[code reach](./code-reach) ran it, by itself, when your runs record code reach.
+
+- **The last failures go first.** The tests a change runs go in turns, by the project's results: those whose last
+  result failed, then those [flaky](./flaky-tests) among their last ten results, three times without retries, as
+  **Verify ×3** does, then the rest. Each turn is a run of its own, one run at a time; a node holding one such test
+  goes in that test's turn, whole.
+- **Changes gather.** The changes of a moment are read together, and a change while a run goes on joins the turn
+  waiting for its tests. A turn whose run no window starts waits for the next change.
+- **These runs hold no failures.** **Stop all**, under the tree, ends Run on change for the folder; it also ends when
+  the app quits.
+
+## Limits
+
+- **The desktop app alone.** The editors and `npx piwi runs` open the Runs window without the Tests panel.
+- **Run on change follows imports and code reach.** A change to a package, a fixture file the spec does not import,
+  a file outside the linked folder, or an application file no recorded run reached does not run the tests again.
+- **The order reads this app's results, by test.** A test whose results live only on your team instance runs in the
+  last turn, and a test that failed in one project puts its node in the first turn in every project. A flaky test
+  whose three runs pass leaves the flaky turn once its flaky result is past its last ten.
+
+## Related
+
+- [Runs window in the desktop app](./desktop-runs-window): the workers of the run each node starts, live.
+- [Local runs tray](./local-runs-tray): each run the app starts, its output, **Stop** and **Run again**.
+- [Flaky tests & quarantine](./flaky-tests): how a test's history makes it flaky.
+- [Code reach](./code-reach): which tests ran a file of the application.
 
 <!-- https://piwitests.dev/features/run-on-my-machine -->
 
@@ -19985,7 +20019,7 @@ as a document with [Inspect](/features/live-inspect). What each sends and keeps 
 
 **A node of the desktop app's Tests panel that runs again each time its spec file, a file the spec imports, or an
 application file its code reach ran, changes.** It is a Runs window's watch mode; **Watch** keeps its own meaning, a worker's page live. What it follows
-and how it gathers changes: [Run on change](/features/desktop-runs-window#run-on-change).
+and how it gathers changes: [Run on change](/features/desktop-tests-panel#run-on-change).
 
 ### Trace so far
 
