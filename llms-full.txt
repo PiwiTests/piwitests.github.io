@@ -1067,8 +1067,7 @@ ends ([Live streaming](./reporter#live-streaming)).
 
 ## Getting the run URL back out of CI
 
-Later pipeline steps can pick up the run URL. Every channel is best-effort: a failure is logged, never
-fatal.
+Later pipeline steps can pick up the run URL, through channels that never fail the run.
 
 **Always** — one line per failed test, printed the moment its final attempt fails, then a
 `View run: <url>` line once the run lands:
@@ -1082,8 +1081,7 @@ Between the title and the link is the failure's one-line [headline](./first-fail
 failing execution's page, even while the run is still going.
 
 **GitHub Actions (automatic)** — a `::notice::` titled **Piwi live run** as the run starts, so the job's log links the
-run while it runs; then step outputs, a job summary listing the failed tests with their links (20 at most, the rest
-counted as "+N more"), and a `::notice::` annotation titled **Piwi test run**:
+run while it runs; then step outputs, a job summary listing the failed tests with their links, and a `::notice::` annotation titled **Piwi test run**:
 
 ```yaml
 - run: npx playwright test
@@ -1094,12 +1092,11 @@ counted as "+N more"), and a `::notice::` annotation titled **Piwi test run**:
   if: always()
 ```
 
-Available outputs: `piwi_run_url`, `piwi_run_id`, `piwi_run_status`, `piwi_failed_count`, `piwi_project_id`.
+The outputs carry the run's URL, id, status and test counts: [CI outputs](/reference/ci-outputs#github-actions-step-outputs).
 
-**GitLab CI (automatic)** — a dotenv report (`piwi.env` by default, override with `PIWI_DOTENV_FILE`)
-carrying `PIWI_RUN_URL`, `PIWI_RUN_ID`, `PIWI_RUN_STATUS`, `PIWI_FAILED_COUNT`, `PIWI_PROJECT_ID` and
-`PIWI_CI_BUILD_URL`.
-Declare it so later jobs inherit the variables:
+**GitLab CI (automatic)** — a dotenv report (`piwi.env` by default, override with `PIWI_DOTENV_FILE`) carrying the
+same values ([the variables](/reference/ci-outputs#gitlab-ci-dotenv-variables)). Declare it so later jobs inherit
+them:
 
 ```yaml
 e2e:
@@ -1116,15 +1113,15 @@ e2e:
 - run: npx playwright test
   env:
     PIWI_OUTPUT_FILE: piwi-run.json
-- run: cat piwi-run.json   # { runUrl, runId, projectId, projectName, status, ciBuildUrl, failedCount, failures }
+- run: cat piwi-run.json
 ```
 
-`failures` lists every test whose final attempt failed as `{ title, file, retry, browser, repeatEachIndex, headline,
-url }`, with `url` the per-test link the log prints.
+Its fields, the failed tests with their links among them: [The output file](/reference/ci-outputs#the-output-file).
 
 ## Pull-request feedback
 
-Piwi can post a summary comment and a commit status on the pull request: see
+Piwi can post a summary comment, a commit status and a check run on the pull request, and
+[`piwi run declare`](/reference/cli#run-declare) reports a job that failed before its tests: see
 [Pull-request feedback](/features/pr-feedback). To re-run a failure cluster's tests in CI, see
 [Re-run in CI](/features/ci-rerun).
 
@@ -1500,7 +1497,8 @@ and source are not read, and nothing is written for it. A project admin can chan
 next run sets it again. With the instance's credentials, a link to a repository no readable project uses is unfurled
 as a public page, without a token.
 
-Supported hosts are `github.com`, `gitlab.com`, `bitbucket.org` and self-hosted GitLab. A remote on a host's SSH
+Supported hosts are `github.com`, `gitlab.com`, `bitbucket.org` and self-hosted GitLab; a
+[GitHub App](./github-app#github-enterprise) posts to GitHub Enterprise. A remote on a host's SSH
 alias (`ssh.github.com`, `ssh.bitbucket.org`, `altssh.bitbucket.org`) names the same repository as on the host. List
 each self-hosted GitLab host in [`PIWI_SCM_GITLAB_HOSTS`](/reference/configuration#integrations): Piwi sends a token
 only to a host you named. An `http` or `https` remote's port stays in the field, so commit links open on it
@@ -1542,6 +1540,90 @@ section is absent, it says why.
 - [AI provider](./ai-provider): the model that reads this context
 - [Pull-request feedback](/features/pr-feedback): what gets posted on a pull request
 - [Privacy & data flow](./privacy): what Piwi sends to your Git host
+
+<!-- https://piwitests.dev/guide/github-app -->
+
+# GitHub App
+
+[Pull-request feedback](/features/pr-feedback) posts with an [SCM credential](./source-control) by default: a personal
+or project token, and the comment shows under that token's owner. A GitHub App replaces it for that feedback:
+
+- **Check runs.** Only a GitHub App can publish one: the run's verdict on the pull request's **Checks** tab, with the
+  comment's summary and an annotation on each failing test's line ([what it shows](/features/pr-feedback#check-runs)).
+- **A bot identity.** The comment and the commit statuses post as `your-app[bot]`, with no personal token.
+- **GitHub Enterprise.** The App is how Piwi posts to a GitHub Enterprise host ([below](#github-enterprise)).
+
+Everything else that reads the repository (AI diagnosis, **What changed**, uncovered changes) keeps using the SCM
+credential.
+
+## Create and install the App
+
+1. Create a GitHub App in your organization's **Settings → Developer settings → GitHub Apps**. It needs no webhook and
+   no callback URL. Give it these repository permissions:
+
+   | Permission | Access |
+   |---|---|
+   | Checks | read and write |
+   | Commit statuses | read and write |
+   | Pull requests | read and write |
+   | Issues | read and write (pull-request comments are issue comments) |
+   | Contents | read |
+   | Metadata | read |
+
+2. Generate a private key for it (**Private keys → Generate a private key**), which downloads a `.pem` file.
+3. Set two variables on the dashboard and restart it:
+   - `PIWI_GITHUB_APP_ID`: the App's ID, shown at the top of its settings page.
+   - `PIWI_GITHUB_APP_PRIVATE_KEY`: the content of the `.pem` file. A single line with `\n` for its line breaks works
+     too, for a platform whose variables hold one line.
+4. Install the App on the repositories Piwi reports on (**Install App** in its settings).
+
+**Settings → Pull requests** then shows the **Check run** group without its **No GitHub App is configured** notice. Turn on **Publish a check run**.
+
+## How Piwi uses it
+
+For each run, Piwi signs a short-lived token as the App, asks GitHub for the App's installation on the run's
+repository, and gets an installation token narrowed to that one repository. It keeps the token until five minutes
+before it expires, so a busy pull request does not ask for one on every run. The repository is the project's
+[pinned repository](./source-control#which-repository) only, as for an SCM credential: a run whose remote names
+another one gets nothing.
+
+A repository the App is not installed on keeps posting with the project's SCM credential, without a check run, and the
+server logs it once. A refused installation is asked again after five minutes.
+
+## GitHub Enterprise
+
+For a GitHub Enterprise Server, or a GitHub Enterprise Cloud host with data residency (`*.ghe.com`):
+
+1. List its host in `PIWI_SCM_GITHUB_HOSTS` (comma-separated, like `github.example.com`).
+2. Create and install the App on that host, as above.
+3. Name the host in `PIWI_GITHUB_APP_HOST`.
+
+Piwi then calls that host's API (`https://<host>/api/v3` for a server, `https://api.<host>` for `*.ghe.com`) for the
+runs whose remote is on it. An SCM credential cannot be bound to a GitHub Enterprise API: on such a host, the App posts
+the feedback, and the features that read the repository read it without a token. One instance has one App, so it posts to one host. The dashboard draws
+commit and file links to any host whose name contains `github`.
+
+## Verify
+
+Push a commit to a pull request in an installed repository. The pull request's checks list shows the **Piwi** check
+(or the name you set) in progress while the run runs, then its verdict. The comment's author is the App.
+
+## Troubleshooting
+
+- **The settings page says no GitHub App is configured.** Both variables must be set. With `PIWI_GITHUB_APP_HOST`
+  set, the host must be in `PIWI_SCM_GITHUB_HOSTS`: the server log says so when it is not.
+- **The comment still posts as a person.** The server logs why once per repository, then posts with the SCM
+  credential: `the GitHub App is not installed on <repository>`, GitHub's answer to the App's request, or a private key
+  that is not a PEM key.
+- **No annotations.** An annotation needs the test's file inside the repository. The reporter finds the repository's
+  root from the Playwright config's folder; a run that does not report it, or tests outside it, gets the check run
+  without annotations.
+
+## Related
+
+- [Pull-request feedback](/features/pr-feedback): what gets posted, and when
+- [Source control](./source-control): the SCM credential and what reads the repository
+- [Configuration reference](/reference/configuration#integrations): the variables
 
 <!-- https://piwitests.dev/guide/ai-provider -->
 
@@ -7542,28 +7624,35 @@ see [Re-run in CI](./ci-rerun).
 
 ## What gets posted
 
-A comment and a commit status get posted when a run finishes, unless it is one of the runs that
-[send nothing](/reference/test-metadata#run-origin), such as a run from an editor or one flagged as an
-[environment incident](./environment-incidents):
+A comment, a commit status and, through a [GitHub App](/guide/github-app), a check run get posted when a run finishes,
+unless it is one of the runs that [send nothing](/reference/test-metadata#run-origin), such as a run from an editor or
+one flagged as an [environment incident](./environment-incidents):
 
 - **A summary comment** on the run's open pull request (the one its CI names when the CI runs in the repository Piwi
-  posts to, a pull request from a fork included, else the one open on its branch): one comment per pull request, edited on each later run rather than appended, so a busy
-  branch doesn't collect a comment per push.
-- **A commit status**: passed or failed against the run's commit, pull request or not, so a pull request shows the result in its checks
-  list. Required for a branch-protection rule. A run whose only failures are [quarantined](./flaky-tests#quarantine-with-a-way-out)
-  tests passes, and the status says how many (`118/120 passed, 2 quarantined`); turn on **Quarantined failures fail
-  the commit status** under **Project → Settings → Source control** to fail it on any failure. **Only comment on
-  failures** follows the same rule: such a run gets no comment, unless it fixed a failure cluster, left a new leak,
-  closed one, or its change left a file no test reached, which the [uncovered changes](./uncovered-changes) section
-  names. When the run has a
-  diff to read, a second status that never fails joins it, `/change-coverage`
-  ([what it counts](./uncovered-changes#on-the-pull-request)).
-- **A pending status while a CI run runs**, under the same context: how many of its tests have a result and how many
-  results failed (`Running: 120 of 400 tests, 2 failed`; a retry counts its failed attempt until the run ends), linking
-  the live run, the first as the run reports and then at most once a minute. Bitbucket shows it as in progress. The
+  posts to, a pull request from a fork included, else the one open on its branch): one per project and
+  [suite](#several-suites-on-one-pull-request), edited on each later run rather than appended. **When to comment**
+  decides which runs post it: **on every run** (the default); **when a run fails**, a green run posting only when it
+  fixed a failure cluster, left or closed a leak, or left a changed file no test reached; or **when the verdict
+  changes** from the last one its project and suite posted, so the first failure and the fix comment, and a first green
+  run stays quiet. A comment already posted is updated by any later post of the same run.
+- **A commit status**: passed or failed against the pull request's head commit, pull request or not, so a pull request
+  shows the result in its checks list. Required for a branch-protection rule. On a GitHub Actions `pull_request` build, or
+  a GitLab merged-results pipeline, the status goes to the pull request's head commit, not the merge commit CI built. A run whose only failures are
+  [quarantined](./flaky-tests#quarantine-with-a-way-out) tests passes, and the status says how many
+  (`118/120 passed, 2 quarantined`); turn on **Quarantined failures fail the commit status** under **Project → Settings
+  → Source control** to fail it on any failure. A run that failed with no failed test (a global setup that threw, a
+  global timeout, an interrupted run) fails it too (`0/0 passed, run timed out`), and so does a CI job
+  [declared](/reference/cli#run-declare) to have failed before its tests. When the run has a diff to read, a
+  second status that never fails joins it, `/change-coverage` ([what it counts](./uncovered-changes#on-the-pull-request)),
+  and the [CI merge gate](./merge-gate#on-the-pull-request) can post its verdict as `/gate`.
+- **A pending status while a CI run runs**, under the same context: `Running`, then how many of its
+  tests have a result and how many results failed (`Running: 120 of 400 tests, 2 failed`; a retry counts its failed
+  attempt until the run ends), linking the live run, at most once a minute. Bitbucket shows it as in progress. The
   run's final status replaces it; a run cancelled, deleted, interrupted or with no result to report ends it with an
   error status that says so. A pending status an instance posted before it restarted is replaced by the run's final
   status alone.
+- **A [check run](#check-runs)**, through a GitHub App only: in progress while the run runs, then its verdict, the
+  comment's summary and an annotation on each failing test's line.
 
 What the comment says, in this order:
 
@@ -7601,13 +7690,28 @@ rewritten locator.
   <figcaption>The summary comment on a pull request.</figcaption>
 </figure>
 
-## The gate verdict
+The comment also names the run's suite, commit, CI attempt, environment and tags.
 
-With **Gate status** on under **Project → Settings → Source control**, each verdict of the
-[CI merge gate](./merge-gate) made with the CI key is also posted as your status context plus `/gate`
-(`piwi/tests/gate`), so a branch rule can require the gate rather than the run. It needs **Set a commit status** on.
-What is stored, and how merges past a failed gate are counted:
-[On the pull request](./merge-gate#on-the-pull-request).
+## Several suites on one pull request
+
+Each project gets its own comment, and a run that names its suite with the reporter's `suite` option (or
+`PIWI_SUITE`) gets its own status, check run and comment (`piwi/tests / smoke`, `Piwi / smoke`), so a smoke suite and
+a full one stop replacing each other's result. A run without a suite keeps the plain names.
+
+```ts
+reporters: [['@piwitests/reporter', { suite: 'smoke' }]]
+```
+
+## Check runs
+
+With a [GitHub App](/guide/github-app) installed on the repository, a run also gets a check run on the pull request's
+**Checks** tab: the comment's summary, and an annotation on each failing test's line, flaky tests as warnings, at most
+the number set before **annotations at most, failures first** (50 by default). Its conclusion follows the run:
+`success`, `failure`, `timed_out` for a run its global timeout ended, `cancelled` for an interrupted one; **Report a
+failing run as neutral** concludes `neutral` instead, so the check never blocks a merge. A check run whose final verdict
+cannot be posted completes `cancelled`, `timed_out` or `failure`, and `neutral` only for a passed run. With both on, the
+pull request lists the status and the check run: turn **Set a commit status** off when no branch rule requires the
+status.
 
 ## Turn it on
 
@@ -7615,9 +7719,9 @@ Turn it on in **Settings → Pull requests** (off by default). It needs:
 
 - **`PIWI_SITE_URL`** set on the dashboard. Every link in the comment is built from it; without it nothing is posted,
   because a comment full of unreachable links is worse than no comment.
-- **An SCM credential with write access** to the repository, set instance-wide or per project: `repo` on GitHub, `api` on
-  GitLab, `repository` and `pullrequest` on Bitbucket. [Source control](/guide/source-control) explains where to set
-  it and what else uses it.
+- **A [GitHub App](/guide/github-app)** installed on the repository, or **an SCM credential with write
+  access** to it, set instance-wide or per project: `repo` on GitHub, `api` on GitLab, `repository` and `pullrequest`
+  on Bitbucket. [Source control](/guide/source-control) explains where to set it and what else uses it.
 - **Branch and commit metadata on the run**, which the reporter [detects automatically](/guide/ci#what-gets-detected).
 
 ## Limits
@@ -7625,8 +7729,9 @@ Turn it on in **Settings → Pull requests** (off by default). It needs:
 - Pull-request feedback posts on GitHub, GitLab and Bitbucket Cloud, not on Bitbucket Server or Data Center. On
   Bitbucket the commit status is a build status keyed by the status context, shown on the pull request of the run's
   branch, and the comment's marker is a link reference definition, which Markdown does not render.
-- Piwi only ever edits a comment it wrote itself (identified by a hidden marker), so a human comment is never
-  overwritten.
+- Piwi only ever edits a comment it wrote itself (identified by a hidden marker naming its project and suite), so a
+  human comment is never overwritten. On GitHub it looks through the pull request's first 1,000 comments.
+- The settings are the instance's: every project posts with the same rules and names.
 - Everything here is best-effort: the run is already stored by the time it runs, and a missing token or an unreachable
   host is logged rather than failing your pipeline.
 - A comment reports; it does not block. To fail the build on a policy, use the [CI merge gate](./merge-gate).
@@ -8127,7 +8232,8 @@ key `piwi gate` uses) is stored with its policy, its verdict, its violations and
 judged. Any other reader of the project gets the verdict only: nothing is stored or posted.
 
 - **A commit status of its own.** Turn on **Gate status** under **Project → Settings → Source control**, and each
-  stored verdict is also posted as your status context plus `/gate` (`piwi/tests/gate`): green with *Gate policy
+  stored verdict is also posted as your status context plus `/gate` (`piwi/tests/gate`, `piwi/tests/gate / smoke` for
+  a run of a [suite](/features/pr-feedback#several-suites-on-one-pull-request)) on the pull request's head commit: green with *Gate policy
   satisfied*, red with the first violation. A branch rule can then require the gate rather than the run. It needs
   [pull-request feedback](/features/pr-feedback#turn-it-on) on, with **Set a commit status**, and `PIWI_SITE_URL`
   set, since the status links the run. An inconclusive verdict posts nothing.
@@ -10736,7 +10842,7 @@ back over the period, one line per kind:
 - **Locator heals**: call sites whose code now uses the recommended locator, whoever changed it, and the
   [auto-heal](./auto-heal) pull requests merged or closed.
 - **AI diagnoses**: those written, rated helpful, and confirmed by a fix that changed the files they named.
-- **[CI gate](./merge-gate)**: failed [gate verdicts](./pr-feedback#the-gate-verdict), and pull requests merged anyway, with any
+- **[CI gate](./merge-gate)**: failed [gate verdicts](./merge-gate#on-the-pull-request), and pull requests merged anyway, with any
   failure that came back.
 - **Flaky tests**: fixes a [Flake Lab](./flake-lab) verify run proved, and those that flaked again.
 - **Fix attempts**: fixes a person or an agent reported, and what the runs made of them.
@@ -19697,6 +19803,12 @@ failed or hit the global timeout; only such runs count in [a project's health](/
 A **requested run** is one a person asked for from the dashboard and ran on their own machine
 ([Run on my machine](/features/run-on-my-machine#a-requested-run-is-yours-alone)).
 
+### Suite of a run
+
+The part of a project's tests a run is, named by the reporter's `suite` option (`smoke`, `full`): the runs of two
+suites keep their own commit status, check run and comment on one pull request
+([Several suites on one pull request](/features/pr-feedback#several-suites-on-one-pull-request)).
+
 ### Test case
 
 The **identity of a test across time**: its project, file, `describe` path and title. It is created and reused as
@@ -20151,6 +20263,7 @@ on these pages; the others take the name on the right, or are told apart by the 
 | diverged | The dashboard's verdict for a replay that could not play a step | Piwi Picker says *Could not reach the bug*, or *Stopped at step N: the page went another way* for a recording that marks nothing wrong ([Replay a recording](/features/replay-a-bug-report)) |
 | picker | **Piwi Picker**, always with its name, is the browser extension | A tool that turns a click into locators is named by where it works: the dashboard's *snapshot picker* (**Pick from snapshot**, **Open in picker**), the trace viewer's *Pick locator*, the *failure-time picker* in a local run's browser |
 | dashboard | The web app a Piwi instance serves | A saved set of Analytics widgets is an [analytics dashboard](/features/dashboards); a hosting provider's web console is its *console* |
+| suite | The tests a [coverage report](#coverage-report-and-suite) comes from | A run's suite is the reporter's `suite` option ([Suite of a run](#suite-of-a-run)); Playwright's *test suite* is all the tests of a config |
 | report | Always with its kind | *quality report*, *HTML report* of a run, *offline export*, *bug report*, Playwright's *blob report* |
 | test case | A test's identity across time ([Test case](#test-case)) | One attempt of it is an [execution](#execution) |
 | project | A Piwi [project](#project), named by the reporter's `projectName` | A *Playwright project* (a `projects` entry of the config, whose name the `browser` field records) is always called so; the reader's code is their *repository* |
@@ -20381,6 +20494,7 @@ npx @piwitests/reporter <command> [options]
 | [`coverage`](#coverage) | Upload another tool's coverage report of a commit, for [combined coverage](/features/combined-coverage) |
 | [`select`](#select-run) | Print the Playwright args for a saved test selection |
 | [`run`](#select-run) | Run a saved test selection with `playwright test` |
+| [`run declare`](#run-declare) | Record a CI job that failed before its tests reported, so its pull request says so |
 | [`plan`](#plan) | Plan a run that reuses the passes whose code has not changed (experimental) |
 | [`rerun`](#rerun) | Run the tests a [CI re-run](/features/ci-rerun) from the dashboard asked for |
 | [`shards`](#shards) | Build the next timings file of balanced shards from their records |
@@ -20601,6 +20715,37 @@ no `--shard` of its own, since the resolved tests are already the shard's. A `se
 arguments to `playwright test` sets `PIWI_SHARD` itself, to the same `i/n` it gave `--shard`.
 
 When `run` spawns Playwright and the target config has **no Piwi reporter**, it appends `--add-reporter @piwitests/reporter` so the run still reaches the dashboard — provided the installed Playwright is **1.63 or later** (the version that added the flag; it appends to the configured reporters rather than replacing them). It logs one line naming what it added. On older Playwright it logs that the reporter is not configured and runs as before. This trial append gives you results, traces and screenshots but not the [capture fixtures](/guide/capture-fixtures) or [`wrapConfig`](/guide/reporter#installing-via-wrapconfig) defaults — wire the reporter into the config (via [`init`](#init)) for the full set. A config that already lists the reporter is left untouched.
+
+## `run declare` {#run-declare}
+
+Record a CI job that failed before its tests reported: a dependency install, a build or a deploy that broke, so the reporter never ran. Run it in the job's failure step, and the dashboard records a run with no tests and the reason, then posts a failing [commit status, check run and comment](/features/pr-feedback#what-gets-posted) on the job's pull request. Nothing is recorded when the job's tests already reported a run, so the step can run on every failure: a run of the project and suite that began in the last day, on the same commit, under the job's instance id, or a sharded run under its pipeline's. The job's run that its global setup registered and that never began is cancelled, the declared run taking its place.
+
+```yaml
+- name: Tell Piwi the job failed before its tests
+  if: failure()
+  run: npx @piwitests/reporter run declare --reason "The build failed"
+  env:
+    PIWI_DASHBOARD_URL: ${{ vars.PIWI_DASHBOARD_URL }}
+    PIWI_API_KEY: ${{ secrets.PIWI_API_KEY }}
+    PIWI_PROJECT_NAME: my-app
+```
+
+**Exit codes:** `0` recorded, or nothing to record · `2` could not record: bad arguments or an unreachable dashboard.
+
+| Flag | Description |
+|---|---|
+| `--reason <text>` | Why the job failed, shown in the comment, the status and the check run (required, at most 2,000 characters) |
+| `--status <status>` | `failed` (the default), `timedout` or `interrupted`: the check run concludes `failure`, `timed_out` or `cancelled` (`neutral` with **Report a failing run as neutral** on) |
+| `--suite <name>` | The suite the job runs, as the reporter's [`suite`](/reference/reporter-options) option names it (env `PIWI_SUITE`), so the status and check run take the suite's names |
+| `--run-label <label>` | The run label the reporter uses, when its `runLabel` option sets one (env `PIWI_RUN_LABEL`): how a run of the job is found |
+| `--server-url <url>` | Dashboard URL (env `PIWI_DASHBOARD_URL`, `.env`, the desktop app) |
+| `--api-key <key>` | API key (env `PIWI_API_KEY`, `.env`), with `run:submit` on the project |
+| `--project <name>` | Project name (env `PIWI_PROJECT_NAME`, `.env`) |
+| `-h`, `--help` | Show help |
+
+The run carries the job's commit, branch and CI build, read as the reporter reads them, and counts as a failed run everywhere a run does (notifications, the run list), never as a full run. Its reason is stored with secrets hidden, as a run's errors are. A job of a sharded run whose other shards reported leaves that run waiting for it: the run ends interrupted, and its pending status and check run say so.
+
+The job's run is found by the instance id the reporter computes: from the run label, else the CI job's ids, else, on a CI the reporter cannot identify or outside CI, the machine's name. So run `declare` in the same job as the tests (on GitLab, in its `after_script`, which reads `CI_JOB_STATUS`, never in a `when: on_failure` job of its own), with `PIWI_RUN_LABEL` set for the whole job rather than for the test step alone: from anywhere else it finds no run and records one beside the job's. `run declare` is this command, so a saved selection keyed `declare` runs through [`select`](#select-run).
 
 ## `plan`
 
@@ -20956,6 +21101,98 @@ the window or Playwright did not start.
 - [AI steps](/features/ai-steps) — the authoring/replay lifecycle `ai` manages
 - [Flake Lab](/features/flake-lab): the experiments `flake` runs and how their verdicts read
 - [Agent skills](/features/agent-skills): what `skills` installs and what each skill does
+
+<!-- https://piwitests.dev/reference/ci-outputs -->
+
+# CI outputs
+
+The values the reporter hands to later steps of a CI job once the run lands, for each channel
+[CI & sharding](/guide/ci#getting-the-run-url-back-out-of-ci) describes. Every channel is best-effort: a failure to
+write one is logged, never fatal. The counts are of distinct tests: a test that timed out counts as failed, and a test
+that passed on a retry counts as passed and flaky. They and the duration are those of the job's own Playwright process:
+in a sharded run, each shard's job writes its shard's share, beside the run URL of the merged run.
+
+## GitHub Actions step outputs
+
+Written to `GITHUB_OUTPUT` of the step that runs Playwright: read them as <code v-pre>${{ steps.&lt;id&gt;.outputs.&lt;name&gt; }}</code>.
+
+| Output | Value |
+|---|---|
+| `piwi_run_url` | The run's page on the dashboard |
+| `piwi_run_id` | The run's id |
+| `piwi_run_status` | `passed`, `failed`, `timedout` or `interrupted` |
+| `piwi_failed_count` | Tests whose final attempt failed |
+| `piwi_total_count` | Tests this job ran |
+| `piwi_passed_count` | Tests that passed, flaky ones included |
+| `piwi_flaky_count` | Tests that passed on a retry |
+| `piwi_skipped_count` | Tests skipped |
+| `piwi_did_not_run_count` | Tests that never started (a run stopped early, `maxFailures`) |
+| `piwi_duration_ms` | This job's run length in milliseconds |
+| `piwi_project_id` | The project's id |
+
+The job summary shows the same counts on one line (`118 passed · 2 failed · 1 flaky · 4m 12s`) above the failed
+tests, 20 at most with their links, the rest counted as "+N more".
+
+## GitLab CI dotenv variables
+
+Written to `piwi.env` (`PIWI_DOTENV_FILE` to change it), which a later job inherits once the job declares it as a
+`dotenv` report:
+
+| Variable | Value |
+|---|---|
+| `PIWI_RUN_URL` | The run's page on the dashboard |
+| `PIWI_RUN_ID` | The run's id |
+| `PIWI_RUN_STATUS` | `passed`, `failed`, `timedout` or `interrupted` |
+| `PIWI_FAILED_COUNT` | Tests whose final attempt failed |
+| `PIWI_TOTAL_COUNT` | Tests this job ran |
+| `PIWI_PASSED_COUNT` | Tests that passed, flaky ones included |
+| `PIWI_FLAKY_COUNT` | Tests that passed on a retry |
+| `PIWI_SKIPPED_COUNT` | Tests skipped |
+| `PIWI_DID_NOT_RUN_COUNT` | Tests that never started |
+| `PIWI_DURATION_MS` | This job's run length in milliseconds |
+| `PIWI_PROJECT_ID` | The project's id |
+| `PIWI_CI_BUILD_URL` | The CI build's page, when the reporter detected it |
+
+## The output file
+
+Written where `outputFile` (or `PIWI_OUTPUT_FILE`) names, on any CI:
+
+```json
+{
+  "runUrl": "https://piwi.example.com/test-runs/42",
+  "runId": 42,
+  "projectId": 3,
+  "projectName": "checkout",
+  "status": "failed",
+  "ciBuildUrl": "https://github.com/acme/shop/actions/runs/123",
+  "failedCount": 2,
+  "totalCount": 124,
+  "passedCount": 118,
+  "flakyCount": 1,
+  "skippedCount": 4,
+  "didNotRunCount": 0,
+  "durationMs": 252000,
+  "failures": [
+    {
+      "title": "applies the discount code",
+      "file": "tests/checkout.spec.ts",
+      "retry": 1,
+      "browser": "chromium",
+      "repeatEachIndex": 0,
+      "headline": "getByRole('button', { name: 'Pay' }) never became enabled",
+      "url": "https://piwi.example.com/test-runs/42/locate?file=tests%2Fcheckout.spec.ts&title=applies%20the%20discount%20code&retry=1&browser=chromium"
+    }
+  ]
+}
+```
+
+`failures` lists every test whose final attempt failed, with `url` the per-test link the log prints.
+
+## Related
+
+- [CI & sharding](/guide/ci): run the reporter in CI
+- [CI merge gate](/features/merge-gate): read the output file to gate a merge
+- [Reporter options](/reference/reporter-options): `outputFile` and the other options
 
 <!-- https://piwitests.dev/reference/test-metadata -->
 

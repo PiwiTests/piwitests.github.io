@@ -3243,6 +3243,10 @@ WHERE instr(repository_url, '://') > 0
 	AND instr(substr(repository_url, instr(repository_url, '://') + 3), '/')
 		> instr(substr(repository_url, instr(repository_url, '://') + 3), ':');
 
+ALTER TABLE `pr_feedback_posts` ADD `suite` text;
+ALTER TABLE `pr_feedback_posts` ADD `outcome` text;
+ALTER TABLE `pr_feedback_posts` ADD `check_run_id` text;
+
 BEGIN TRANSACTION;
 
 -- Tags
@@ -3372,7 +3376,7 @@ INSERT INTO app_settings ("key", "value", "updated_at") VALUES ('ai', '{"autoDia
 INSERT INTO app_settings ("key", "value", "updated_at") VALUES ('capabilities', '{"decisions":{"machine-runs":"enabled"}}', 1745139600);
 INSERT INTO app_settings ("key", "value", "updated_at") VALUES ('scm_credentials', '{"ids":[3]}', 1743584400);
 INSERT INTO app_settings ("key", "value", "updated_at") VALUES ('auto_heal', '{"enabled":true,"projects":[1],"minScore":80,"draft":false,"maxOpenPrs":3,"branchPrefix":"piwi/heal/","commitMessage":"test: heal broken locators"}', 1745139600);
-INSERT INTO app_settings ("key", "value", "updated_at") VALUES ('pr_feedback', '{"enabled":true,"comment":true,"status":false,"onlyOnFailure":false,"statusContext":"piwi/tests"}', 1745139600);
+INSERT INTO app_settings ("key", "value", "updated_at") VALUES ('pr_feedback', '{"enabled":true,"comment":true,"commentWhen":"always","status":false,"statusContext":"piwi/tests","checkRun":true,"checkName":"Piwi","checkNeutral":false,"flakyAnnotations":true,"maxAnnotations":50}', 1745139600);
 
 -- Project-tag associations
 INSERT INTO project_tags ("project_id", "tag_id") VALUES (1, 1);
