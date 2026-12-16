@@ -5845,7 +5845,9 @@ Piwi Picker's Runs window and the desktop app's tray ([Watch a local test](./wat
 - **Events**: console and uncaught errors, failed requests, requests pending long (`POST /api/checkout pending 17 s`)
   and the errors the backend logged, newest first.
 - **Text**: the page as roles and names, its secret fields hidden, read at each test (**Show the page's text** in the
-  Runs window and the tray), then followed through the test's trace. Find searches it.
+  Runs window and the tray), then followed through the test's trace. Find searches it; in the desktop app, the lines
+  naming the element the call waits on are marked, as in the dashboard's panel, which shows the same events, text and
+  call.
 - **Filmstrip**: one image per call the test finished; a click shows it larger, with its call.
 
 The text and the filmstrip are read only while open, and kept in memory alone, on your machine. The view says when an
@@ -16094,6 +16096,14 @@ the tray's **Stop** does. The window shows the runs of the app's own server: tho
 **Settings** set the frames a second of a tile and of the worker shown large, from 1 to 15, and whether the window
 opens as each run begins. They apply at once, in every window of the app, and are kept for the next runs.
 
+## From `npx piwi runs`
+
+While the desktop app runs, `npx piwi runs` (or `npx @piwitests/reporter runs`, in a project that installs nothing of
+Piwi) hands its run to the app: the Runs window opens as the run begins, whatever the setting that opens it on each
+run says, and shows it as a run started in a terminal, which Ctrl+C there stops. A run whose output goes to a file
+or another program is one nobody attends: its failures and pauses go on. Without the app, with `--no-desktop`, under
+CI, with `PIWI_EDITOR=off`, `--debug` or `--ui`, the command opens a window of its own.
+
 ## Without the desktop app
 
 `npx @piwitests/reporter runs` opens the same window on a suite, in a project that installs nothing of Piwi
@@ -16164,7 +16174,8 @@ followed. A changed file of the application, in the linked folder, runs each tes
 
 ## Limits
 
-- **The desktop app alone.** The editors and `npx piwi runs` open the Runs window without the Tests panel.
+- **The desktop app alone.** The editors, and `npx piwi runs` without the desktop app, open the Runs window without
+  the Tests panel.
 - **Run on change follows imports and code reach.** A change to a package, a fixture file the spec does not import,
   a file outside the linked folder, or an application file no recorded run reached does not run the tests again.
 - **The order reads the results by test.** A test that failed in one project puts its node in the first turn in every
@@ -21127,7 +21138,11 @@ it, asks in a terminal before fetching it with `npx` at the reporter's version; 
 command and exits with `1`. It runs `playwright test` once, with every other argument passed through, on a copy of
 the config written beside it for the length of the command. The copy loads the reporter and its capture fixtures by
 path, so nothing goes in `package.json`. The window is an app window of the project's Playwright Chromium (install it
-with `npx playwright install chromium`); it stays open after the run until you close it or press Ctrl+C.
+with `npx playwright install chromium`); it stays open after the run until you close it or press Ctrl+C. While the
+[desktop app](/features/desktop) runs, the run goes to the app instead: its Runs window opens as the run begins, the
+results go where the reporter sends them (the app, unless the project names another server or turns the desktop app
+off), and the command starts no server and no window of its own. A run under CI, with `PIWI_EDITOR=off`, Playwright's
+Inspector, `--debug` or `--ui` keeps a window of its own, as a run the reporter would not hand to the app.
 
 ```bash
 npx @piwitests/reporter runs --project chromium
@@ -21136,6 +21151,7 @@ npx @piwitests/reporter runs --project chromium
 | Flag | Description |
 |---|---|
 | `-c`, `--config <file>` | The Playwright config, or its folder (default: `playwright.config.*` in the working directory) |
+| `--no-desktop` | Open a window of its own even while the desktop app runs |
 | `-h`, `--help` | Show help |
 
 **Exit codes:** the run's own exit code · `1` the server is not installed and no terminal could ask, or the server,
