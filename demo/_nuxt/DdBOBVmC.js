@@ -1,0 +1,1 @@
+import{g as e}from"./DVRkMeDb.js";import{R as t}from"./q9sl1R-1.js";import{S as n}from"./BPwYmG_N.js";function r(r,i){let a=n(r),o=i?t(i):{};return e(()=>({...a.value,...o}))}export{r as t};

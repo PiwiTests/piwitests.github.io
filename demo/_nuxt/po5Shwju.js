@@ -1,0 +1,1 @@
+function e(e){let t=e,n=null,r=null,i=e.lastIndexOf(`:`);if(i>0){let a=e.slice(i+1);if(/^\d+$/.test(a)){let o=e.slice(0,i),s=o.lastIndexOf(`:`);if(s>0){let e=o.slice(s+1);/^\d+$/.test(e)?(r=parseInt(a,10),n=parseInt(e,10),t=o.slice(0,s)):(n=parseInt(a,10),t=o)}else n=parseInt(a,10),t=o}}return{filePath:t,line:n,column:r}}export{e as t};
