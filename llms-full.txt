@@ -25,7 +25,7 @@ The dashboard is one Node process. Pick the way to run it that fits:
 |---|---|---|
 | [Desktop app](/features/desktop) | One developer running Playwright locally, with no server at all | An installer; the runtime is bundled, so no Docker and no Node. Windows x64, Apple-silicon macOS and Linux x86-64; the installers are not code-signed, so the first launch needs a click-through |
 | Docker *(below)* | A shared instance for a team, or anything long-lived | Docker; about 300 MB RAM, 1 vCPU, `linux/amd64` or `linux/arm64`, and disk for the traces ([sizing](/operate/deployment#resource-requirements)) |
-| [`npx @piwitests/server`](/operate/deployment#npm-npx-quick-local-run) | A quick local run without Docker | Node.js 22 or later; `.data/` in the current directory |
+| [`npx @piwitests/server`](/operate/deployment#npm-npx-quick-local-run) | A quick local run without Docker | Node.js 22 or later; its data goes in `.data/` of the current directory, or in the folder of `--data-dir` |
 | [One-click deploy](/operate/one-click-deploy) | A shared instance with no server of your own | An account on the host, and what it charges |
 
 With Docker:
@@ -1145,6 +1145,7 @@ only warns and what it leaves out.
 ```
 
 The command reads the run id from `PIWI_OUTPUT_FILE` (or `--run-id`, or `./piwi-run.json`) and prints each violation.
+After a sharded run, run it in [one shard's job with `--wait`](/features/merge-gate#after-a-sharded-run).
 
 A failed gate exits 1 and prints:
 
@@ -1157,13 +1158,11 @@ A failed gate exits 1 and prints:
   https://piwi.example.com/test-runs/412
 ```
 
-Every flag and exit code is in the [CLI reference](/reference/cli#gate); `--json` prints the raw result for a
-pipeline to parse.
+Every flag and exit code is in the [CLI reference](/reference/cli#gate).
 
 ## Notifying people instead
 
-To tell the team when main goes red, use a [notification subscription](/features/notifications), whose rules
-live in one place.
+To tell the team when main goes red, use a [notification subscription](/features/notifications).
 
 ## Troubleshooting
 
@@ -1256,17 +1255,13 @@ export const test = extendPiwiFixtures(base);
 export { expect };
 ```
 
-`failureScreenshots`, in every preset, turns Playwright's `screenshot` option off for the tests on turbo's `test`, and
-the capture fixtures over it follow it: the run keeps screenshots of a failed test's pages, but not Piwi's screenshot of
-the page it last acted on. Name `failureScreenshots: false` to keep that one.
-
 ## Presets
 
 | Preset | Turns on |
 |---|---|
-| `safe` | Nothing a test observes changes: traces the config records are kept for failures (on the first retry when it retries), screenshots are taken of failed tests only, video on the first retry. Node's compile cache shortens the start of each test worker. |
+| `safe` | Nothing a test observes changes: traces the config records are kept for failures (on the first retry when it retries), no screenshot is taken of the pages of a passing test's `context`, video on the first retry. Node's compile cache shortens the start of each test worker. |
 | `fast` | `safe`, plus reduced motion and instant animations, which change what the page does, and one browser context per worker, reset between tests. |
-| `max` | `fast`, plus the [experimental hooks](#experimental-hooks) but `keepStaticCache` and `skipStabilityWait`. |
+| `max` | `fast`, plus the [experimental hooks](#experimental-hooks) but `failFast`, `keepStaticCache` and `skipStabilityWait`. |
 
 A preset only lowers costs your config has: it never turns on traces, screenshots or video the config leaves off. An
 option you name beside the preset wins over it. On the package's reference suite, against a typical unoptimized setup,
@@ -1312,9 +1307,9 @@ Every preset is a set of these options; name one to override it.
 |---|---|
 | `trace` | The trace mode, such as `retain-on-failure`, or `on-first-retry` when CI retries. |
 | `lightTraces` | Keeps each action's DOM snapshot and leaves out the ARIA and screenshot snapshots and the screencast; `'actions'` leaves out the DOM snapshots too. |
-| `failureScreenshots` | Screenshots a test's pages, and those of contexts it opened, only when it fails. With `only-on-failure`, Playwright captures every test and keeps the failed ones. A spec on `@playwright/test`'s `test` keeps Playwright's capture. |
-| `videoOnRetry` | With retries, records video on the first retry instead of `retain-on-failure`, which records every test. |
-| `reducedMotion` | Emulates `prefers-reduced-motion: reduce`. Leave it off for tests of animations. |
+| `failureScreenshots` | Playwright's `only-on-failure` screenshots, without those it takes as each passing test ends, to delete them. A failure after the test's context closed, in another fixture's teardown, has none. |
+| `videoOnRetry` | With retries, records video on the first retry instead of `retain-on-failure`, which records every test. A project with `retries: 0` keeps that. |
+| `reducedMotion` | Emulates `prefers-reduced-motion: reduce`, unless the config's or a project's `contextOptions` set the preference. Leave it off for tests of animations. |
 | `instantAnimations` | Chromium runs CSS and Web Animations 1000 times faster, whether or not the app honors reduced motion. |
 | `reuseContext` | One browser context per worker, reset between tests. |
 | `compileCache` | Node's compile cache for the test workers, in `node_modules/.cache/piwi-turbo/compile` (else `piwi-turbo-<uid>` in the temporary folder), unless other users can write to it, or the folder given. The runner loads Playwright before the config: [`piwi-turbo`](./piwi-turbo) caches its start too. Skipped when coverage is collected or a compile cache is already set. |
@@ -1324,9 +1319,9 @@ surface races that slower runs hid: measure on your own suite before keeping any
 
 ## Experimental hooks
 
-**Experimental.** Eleven options reach into Playwright's internals inside each test worker. `max` turns on all but
-`keepStaticCache` and `skipStabilityWait`; name them under `experimental` to pick some. The [package
-README](https://github.com/PiwiTests/piwi/tree/main/packages/turbo#experimental-hooks) describes each one and its limits:
+Eleven options reach into Playwright's internals inside each test worker. `max` turns on all but `failFast`,
+`keepStaticCache` and `skipStabilityWait`, which can change a result; name them under `experimental`. The [package
+README](https://github.com/PiwiTests/piwi/tree/main/packages/turbo#experimental-hooks) describes each one:
 
 - `fastScreenshots` (Chromium) encodes PNG screenshots for speed, and `screenshotMatches` passes a screenshot
   assertion whose capture is known to match without decoding the images.
@@ -1403,10 +1398,56 @@ loads Playwright, and launches the browser the last run launched, while the runn
 from 1.2 s to 0.7 s: it helps an edit-and-run loop or an agent that runs one test at a time, not a long CI run. IDE
 extensions that start `playwright` themselves bypass it.
 
+## Keep a runner warm
+
 With `--warm` first, a background process keeps a runner loaded for the next `test` command: a test that opens a page
-took 0.4 s, without the start of `npx`. The [package
-README](https://github.com/PiwiTests/piwi/tree/main/packages/turbo#a-faster-start-piwi-turbo) lists its variables and
-measurements.
+took 0.4 s, without the start of `npx`.
+
+```sh
+npx piwi-turbo --warm test tests/checkout.spec.ts
+```
+
+The first command starts that process and runs as usual. So does a command from another terminal size, or with another
+value of a variable the runner read as it loaded, and the next one finds a runner for it. The process exits after ten
+minutes without a command. To stop it sooner:
+
+```sh
+npx piwi-turbo --warm-stop
+```
+
+Add `--all` to stop those of your other projects too. Commands still running in other terminals end first.
+
+Leave `--warm` out on CI: a job seldom runs a second command soon enough to use it.
+
+## When something looks wrong
+
+`PIWI_TURBO=0` turns turbo off, in the command, the config and the fixtures, so you can tell whether it causes what you
+see. The config keeps only `signIn`, which the tests need:
+
+::: code-group
+
+```bash [Linux / macOS]
+PIWI_TURBO=0 npx piwi-turbo test
+```
+
+```powershell [Windows (PowerShell)]
+$env:PIWI_TURBO='0'; npx piwi-turbo test
+```
+
+:::
+
+To see the versions, the size of the caches and the background processes, or to delete the caches:
+
+```sh
+npx piwi-turbo --status
+npx piwi-turbo --clear-cache
+```
+
+The caches are in `node_modules/.cache/piwi-turbo`. A file no run has written for 30 days is deleted, and
+`PIWI_TURBO_CACHE=0` keeps none. A run says so when it goes without them because another user could write to that folder.
+
+`npx piwi-turbo --help` lists the other options and variables, and the [package
+README](https://github.com/PiwiTests/piwi/tree/main/packages/turbo#a-faster-start-piwi-turbo) has the measurements.
 
 ## Related
 - [Faster test runs](./turbo) — the presets and levers `@piwitests/turbo` applies to the config
@@ -7649,7 +7690,8 @@ one flagged as an [environment incident](./environment-incidents):
 
 - **A summary comment** on the run's open pull request (the one its CI names when the CI runs in the repository Piwi
   posts to, a pull request from a fork included, else the one open on its branch): one per project and
-  [suite](#several-suites-on-one-pull-request), edited on each later run rather than appended. **When to comment**
+  [suite](#several-suites-on-one-pull-request), edited on each later run rather than appended. It stays the comment of
+  the run that started last, or on one commit that ended last. **When to comment**
   decides which runs post it: **on every run** (the default); **when a run fails**, a green run posting only when it
   fixed a failure cluster, left or closed a leak, or left a changed file no test reached; or **when the verdict
   changes** from the last one its project and suite posted, so the first failure and the fix comment, and a first green
@@ -7668,7 +7710,7 @@ one flagged as an [environment incident](./environment-incidents):
   tests have a result and how many results failed (`Running: 120 of 400 tests, 2 failed`; a retry counts its failed
   attempt until the run ends), linking the live run, at most once a minute. Bitbucket shows it as in progress. The
   run's final status replaces it; a run cancelled, deleted, interrupted or with no result to report ends it with an
-  error status that says so. A pending status an instance posted before it restarted is replaced by the run's final
+  error status that says so, and so does one whose result could not be posted. A pending status an instance posted before it restarted is replaced by the run's final
   status alone.
 - **A [check run](/guide/github-app#check-runs)**, through a GitHub App only: in progress while the run runs, then its verdict, the
   comment's summary and an annotation on each failing test's line.
@@ -7743,7 +7785,8 @@ Turn it on in **Settings → Pull requests** (off by default). It needs:
   either recorded as Piwi's or written by the account of the token it posts with. A comment by anybody else is never
   edited, whatever it holds. A token that cannot name its account (a Bitbucket access token, or a credential kept to one
   repository's URLs) edits only the comments recorded: once the runs that posted one are deleted, Piwi writes another.
-  On GitHub it looks through the pull request's first 1,000 comments.
+  It looks through a pull request's first 1,000 comments (500 on Bitbucket). When it could not read them all and did not
+  find its own, it posts nothing rather than a second one.
 - The settings are the instance's: every project posts with the same rules.
 - Everything here is best-effort: the run is already stored by the time it runs, and a missing token or an unreachable
   host is logged rather than failing your pipeline.
@@ -7980,8 +8023,8 @@ jobs:
 
 ## Picking from what the target declares
 
-The action editor reads the target without starting it and offers what it finds, as the issue tracker binding offers a
-Jira project's fields. Any name can still be typed, for a job the listing does not reach.
+The action editor reads the target without starting it and offers what it finds. Any name can still be typed, for a job
+the listing does not reach.
 
 | Target | The jobs it lists | The fields of a job |
 |---|---|---|
@@ -8110,10 +8153,10 @@ On a Windows agent use `bat` steps and read `%PIWI_RERUN_ARGS%`.
 
 ### Custom requests
 
-**Customize the request** turns the preset into a Custom request that sends the same thing, to edit from there. A
-Custom request is JSON: `auth` (`none`, `basic`, `bearer`, or `{ "header": "X-Token" }`) and a `rerun` request with a
-`method` (`POST` or `PUT`), a `path` relative to the base URL, and optional `query`, `headers`, `body`, `link` and
-`buildNumber`. Its values may name these placeholders:
+**Customize the request** turns the preset into a Custom request sending the same thing, the inputs in its body (a
+choice as its default), to edit from there. A Custom request is JSON: `auth` (`none`, `basic`, `bearer`, or
+`{ "header": "X-Token" }`) and a `rerun` request with a `method` (`POST` or `PUT`), a `path` relative to the base URL,
+and optional `query`, `headers`, `body`, `link` and `buildNumber`. Its values may name these placeholders:
 
 | Placeholder | Value |
 |---|---|
@@ -8178,6 +8221,18 @@ Record which run to gate on, then run the gate after the tests, whatever their o
     PIWI_DASHBOARD_URL: https://piwi.example.com
     PIWI_API_KEY: ${{ secrets.PIWI_API_KEY }}
 ```
+
+### After a sharded run
+
+The shards of a [sharded run](/guide/ci#sharding) report to one run, which ends with the last of them. Run the gate once,
+in one shard's job, and give it time to wait for the others:
+
+```yaml
+- run: npx @piwitests/reporter gate --wait 15m --max-new-regressions 0
+  if: always() && matrix.shard == 1
+```
+
+A run still going once the wait is over exits `2`: the gate could not say, which is no pass.
 
 The full recipe and the output a failed gate prints are in [CI & sharding](/guide/ci#blocking-a-merge); every flag,
 default and exit code is in the [CLI reference](/reference/cli#gate). The policy needs at least one rule or one
@@ -8260,9 +8315,10 @@ judged. Any other reader of the project gets the verdict only: nothing is stored
   set, since the status links the run. An inconclusive verdict posts nothing, and neither does a policy of warn-only
   flags alone (`--max-uncovered-changes`, `--min-patch-coverage`), which checks nothing a status could pass.
 - **Overrides and escapes.** Every ten minutes Piwi asks the host what became of the pull requests a gate failed on.
-  One merged while its last evaluation still failed counts as an override; one fixed first, or closed, does not. When
-  a cluster that evaluation caught as a new regression fails again on an eligible default-branch run within 30 days
-  of the merge, the override also counts as an escape past the gate.
+  One merged while its last evaluation still failed counts as an override; one fixed first, or closed, does not. An
+  evaluation of warn-only rules alone is passed over: the one before it decides. When a cluster that evaluation caught
+  as a new regression fails again on an eligible default-branch run within 30 days of the merge, the override also
+  counts as an escape past the gate.
 
 The pull-request comment reports a run's failures; it never blocks a merge. The gate does.
 
@@ -8790,10 +8846,9 @@ passes anything after `--` straight to Playwright. The run is **stamped** with t
 [pull-request comment](/features/pr-feedback) names the subset, and the [CI merge gate](/features/merge-gate) can re-resolve the same
 definition to check nothing was silently dropped.
 
-If the dashboard is unreachable, `piwi run` falls back to the full suite with a warning (and reuses the last good
-resolution from `.piwi/selection-cache.json` when it has one): a reporting problem never breaks the test run. Pass
-`--strict` to invert that for CI, where an unresolvable selection should stop the pipeline. Resolving a named selection to
-**zero** tests is always an error.
+If the dashboard is unreachable, `piwi run` [falls back](/reference/cli#select-run) to the last resolution it kept, or to
+the full suite: a reporting problem never breaks the test run. Pass `--strict` to stop the pipeline instead. Resolving a
+named selection to **zero** tests is always an error.
 
 ### Print, shard and reorder
 
@@ -8884,8 +8939,8 @@ const selection = await resolveSelection(); // reads PIWI_SELECTION; undefined w
 export default wrapConfig(defineConfig({ grep: selection?.grep ? new RegExp(selection.grep) : undefined }));
 ```
 
-It stamps the run like `piwi run`, and returns `undefined` (so everything runs) when no selection is named or the
-dashboard cannot be reached.
+It stamps the run like `piwi run`, and returns `undefined` (so everything runs) without a named selection or a reachable
+dashboard. With `--shard`, that needs Playwright 1.62: below, pass `strict: true`, or a shard may leave tests out.
 
 ## Guard it in CI
 
@@ -8980,10 +9035,12 @@ dependency graph:
 npx @piwitests/reporter run impact --base origin/main
 ```
 
+In a checkout of one commit, as a CI job starts from, the command fetches the base on its own.
+
 It fails safe, widening to the full suite with a warning, when a changed file maps to no test (a stylesheet too,
 unless [CSS coverage](/features/css-coverage) maps it) or only through source frames, which miss passing tests. A
 docs-only change runs nothing. `piwi select impact` prints the Playwright arguments instead of running them, for a job
-that passes them to `playwright test`: nothing when the run widens, and `--pass-with-no-tests --grep-invert .` when no
+that [passes them to `playwright test`](/reference/cli#select-run): nothing when the run widens, and `--pass-with-no-tests --grep-invert .` when no
 test is impacted, under which Playwright runs none and passes.
 [`piwi preflight --run`](/features/preflight) runs the same tests along with those of the locators the change breaks.
 
@@ -11971,13 +12028,25 @@ Authoring needs a running Piwi dashboard with an AI provider configured (**Setti
 
 Point the reporter at that server and run the suite in resolve mode:
 
-```bash
+::: code-group
+
+```bash [Linux / macOS]
 export PIWI_DASHBOARD_URL="https://piwi.example.com"   # the authoring server
 export PIWI_API_KEY="…"                                # a key with upload rights
 export PIWI_AI=resolve
 
 npx playwright test           # or: npx @piwitests/reporter ai resolve --grep "sign in"
 ```
+
+```powershell [Windows (PowerShell)]
+$env:PIWI_DASHBOARD_URL = "https://piwi.example.com"   # the authoring server
+$env:PIWI_API_KEY = "…"                                # a key with upload rights
+$env:PIWI_AI = "resolve"
+
+npx playwright test           # or: npx @piwitests/reporter ai resolve --grep "sign in"
+```
+
+:::
 
 `piwi ai resolve` runs the suite in resolve mode for you (forcing `--workers=1` so authoring is serial). Once it finishes, review and **commit** the generated files.
 
@@ -12026,7 +12095,7 @@ Parameter values are **masked out of everything sent to the model**, with one ex
 
 `piwi ai check` is offline and fits a CI lint step: it exits `1` on an entry whose prompt was deleted or renamed, or a
 file that isn't in canonical form, and reports two prompts that collide as a warning that does not fail it.
-`piwi ai prune` deletes nothing and exits `2`: delete an orphaned entry's file by hand, and re-author a
+Delete an orphaned entry's file by hand, and re-author a
 non-canonical one with `piwi ai resolve --update-ai`. Every subcommand and flag is in the
 [CLI reference](/reference/cli#ai).
 
@@ -16134,21 +16203,21 @@ and are kept for the next runs. A reporter older than the app sends its moving f
 
 ## From `npx @piwitests/reporter runs`
 
-While the desktop app runs, `npx @piwitests/reporter runs` (`npx piwi runs` once the reporter is a dependency of the
-project) hands its run to the app: the Runs window opens as the run begins, whatever the setting that opens it on each
-run says, and shows it as a run started in a terminal, which Ctrl+C there stops. A run whose output goes to a file
-or another program is one nobody attends: its failures and pauses go on. Without the app, with `--no-desktop`, under
-CI, with `PIWI_EDITOR=off`, `--debug` or `--ui`, the command opens a window of its own.
+While the desktop app runs, `npx @piwitests/reporter runs` hands its run to the app: the Runs window opens as the run
+begins, whatever the setting that opens it on each run says, and shows it as a run started in a terminal, which Ctrl+C
+there stops. A run whose output goes to no terminal is one nobody attends: its failures and pauses go on. Without the
+app, with `--no-desktop`, under CI, with `PIWI_EDITOR=off`, `--debug` or `--ui`, the command opens a window of its
+own.
 
 ## Without the desktop app
 
-`npx @piwitests/reporter runs` opens the same window on a suite, in a project that installs nothing of Piwi
-(`npx piwi runs` once the reporter is a dependency). It starts a server of its own on this machine, runs
-`playwright test` once with its workers attached to it, and shows the run in an app window of the project's
-Playwright Chromium: its tiles, its timeline and each worker's cost. The run is the terminal's, so Ctrl+C there
-stops it. The window has no Tests panel, the server keeps its data in a folder of its own, whatever `PIWI_*` settings
-the shell holds, and deletes it as the command ends, and the specs get the capture fixtures for the length of the
-command. The [CLI reference](/reference/cli#runs) lists its flags.
+`npx @piwitests/reporter runs` opens the same window on a suite, in a project that installs nothing of Piwi. It starts
+a server of its own on this machine, runs `playwright test` once with its workers attached to it, and shows the run in
+an app window of the project's Playwright Chromium: its tiles, its timeline and each worker's cost. The run is the
+terminal's, so Ctrl+C there stops it. The window has no Tests panel, the server keeps its data in a folder of its own,
+whatever `PIWI_*` settings the shell holds, and deletes it as the command ends, and the specs get the capture fixtures
+for the length of the command. The window needs a display, and closes with the run in CI. The
+[CLI reference](/reference/cli#runs) lists its flags.
 
 ## Limits
 
@@ -17471,36 +17540,28 @@ and need nothing.
 
 ## npm / npx (quick local run)
 
-For a quick local run without Docker, the server is published to npm as
-[`@piwitests/server`](https://www.npmjs.com/package/@piwitests/server). It bundles the
-prebuilt server and needs only **Node.js 22+**:
+Without Docker, [`@piwitests/server`](https://www.npmjs.com/package/@piwitests/server) needs only **Node.js 22+**:
 
 ```bash
 npx @piwitests/server
 ```
 
-The dashboard will be available at `http://localhost:3000`.
+The dashboard answers at `http://localhost:3000`, its data in `.data/` **of the working directory**, readable by your
+account alone. It reads the Docker image's environment variables, and options that win over them: `--port`, `--host`
+and `--data-dir`, a folder for the database and the files wherever you start it from.
 
-The server creates the same `.data/` layout, readable by your account alone, **in the current working directory**: run
-the command from the same one each time to keep your data. It reads the Docker image's environment variables; to change
-the port:
+To keep an instance, pin its version, and [back up](./backup-restore) before you change it: a new version
+[migrates the database](./upgrading) for good as it starts.
 
-::: code-group
 
-```bash [Linux / macOS]
-PORT=8080 npx @piwitests/server
+```bash
+npx @piwitests/server@0.86.0 --port 8080 --data-dir ./piwi-data
 ```
 
-```powershell [Windows (PowerShell)]
-$env:PORT='8080'; npx @piwitests/server
-```
 
-:::
-
-It listens on `127.0.0.1` only, so other machines cannot reach it: with authentication off, the default, anyone who
-reaches the port is an administrator. To serve other machines, turn [authentication](./authentication) on, set
-`HOST=0.0.0.0` and put [HTTPS](#reverse-proxy-https) in front: the session cookie is `Secure`, so sign-in over plain
-`http://` works only on `localhost`.
+It listens on `127.0.0.1` only: with authentication off, the default, anyone who reaches the port is an administrator.
+To serve other machines, turn [authentication](./authentication) on, set `HOST=0.0.0.0` and put
+[HTTPS](#reverse-proxy-https) in front: over plain `http://`, sign-in works only on `localhost`.
 
 Docker remains the recommended path for production: it ships a pinned Node runtime, runs as a non-root user and
 isolates the environment.
@@ -19748,6 +19809,15 @@ services:
 The available tag patterns — and the GHCR mirror — are in
 [Deployment → Available tags](./deployment#available-tags).
 
+`npx @piwitests/server` without a version can fetch a newer release and migrate your data with no backup taken. Name
+the version there too, stop the server and back its data folder up before you name the next:
+
+
+```bash
+npx @piwitests/server@0.86.0
+```
+
+
 ## Verifying the upgrade landed
 
 Three ways, in increasing order of automation:
@@ -20602,7 +20672,7 @@ Run it through the package name so `npx` resolves this package:
 npx @piwitests/reporter <command> [options]
 ```
 
-> The package is `@piwitests/reporter`; its command is `piwi`. A plain `npx piwi …` would fetch an unrelated `piwi` from npm — invoke it through the package name. Once the reporter is a project dependency, `npx piwi <command>` resolves the local binary and works too.
+> The package is `@piwitests/reporter`; its command is `piwi`. A plain `npx piwi …` would fetch an unrelated `piwi` from npm — invoke it through the package name. Once the reporter is a project dependency, `npx piwi <command>` resolves the local binary and works too. `npx @piwitests/reporter --version` prints the version it runs.
 
 | Command | What it does |
 |---|---|
@@ -20634,6 +20704,12 @@ Text from the dashboard or from a test suite is printed without the control char
 
 A key given as `--api-key` shows in the shell history and in the machine's process list: prefer `PIWI_API_KEY`, or the `.env`, on a machine others use.
 
+Every command refuses an option it does not know, one given twice, one missing its value and an argument too many, and exits `2` before it does anything. A value that starts with `--` is written `--option=value`. `-h` or `--help` anywhere among a command's own arguments prints its help and does nothing else; what follows `--` goes to `playwright test` (`rerun` and `runs` pass on every argument they do not list).
+
+A request that gets no answer, a proxy's `502`, `503` or `504` or a rate limit is tried again twice, after 1 and 3 seconds or the wait the answer asks for (`Retry-After`, 30 seconds at most), with a line on stderr each time; one that takes longer than its limit, a minute for most, is not. Node goes through the proxy of `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` only with `NODE_USE_ENV_PROXY=1`, from Node.js 22.21 and 24.5: set it on a machine that reaches the dashboard through one, for the commands and the reporter alike.
+
+A command that starts Playwright (`run`, `bug`, `flake`, `probe`, `preflight --run`) gives the run the dashboard, the key and the project name its own `--server-url`, `--api-key` and `--project` name, over the options of the Playwright config, so its results go where the command reads from. `flake --no-upload` does not. A `--server-url` the command has no key for is given to the run with none: a key the config or a `.env` holds is never sent to it.
+
 An API key goes only to the URL it came with: a key exported in the environment is never sent to a URL the `.env` names, and an `--api-key` flag is never sent to a URL that comes from a `.env` or the desktop app. The command then says so in one line on stderr; pass `--server-url` with the key to name the instance it is for. Nor does a key follow a redirect to another origin (only to the same one, or from `http://` to `https://` on the same host): the request goes on without it, and one line on stderr names the origin to point the dashboard URL at. A key sent in plain `http://` to another machine is told on stderr too, once per dashboard.
 
 ## `init`
@@ -20656,11 +20732,11 @@ npx @piwitests/reporter init --server-url http://localhost:3000 --project my-pro
 
 | Flag | Description |
 |---|---|
-| `--server-url <url>` | Dashboard URL to write into the config (env `PIWI_DASHBOARD_URL`, default `http://localhost:3000`). A URL holding a user or a password is refused, since the config is committed |
+| `--server-url <url>` | Dashboard URL to write into the config (env `PIWI_DASHBOARD_URL`, else the URL the project's `.env` names, default `http://localhost:3000`). A URL holding a user or a password is refused, since the config is committed |
 | `--no-server-url` | Write no URL into the config: the reporter finds the [desktop app](/features/desktop) running on the machine, or reads `PIWI_DASHBOARD_URL` |
 | `--project <name>` | Project name to report under (default: your package/folder name) |
 | `--desktop-app <mode>` | Write [`desktopApp`](/guide/reporter#local-runs-to-the-desktop-app-ci-to-a-team-server) into the config: `prefer` sends local runs to the desktop app while it runs, and CI runs to `--server-url`; `fallback` or `off` |
-| `--api-key <key>` | API key to write into `.env` (env `PIWI_API_KEY`), where the reporter reads it; never into a `.env` git tracks or cannot say it does not, nor through a link. Omit to leave a `.env.example` placeholder you fill in yourself |
+| `--api-key <key>` | API key to write into `.env` (env `PIWI_API_KEY`), where the reporter reads it. Given as this flag, it replaces the key the file holds, and the URL with it; from the environment, it only fills in a missing one. It never goes into a `.env` git tracks or cannot say it does not, nor through a link. Omit to leave a `.env.example` placeholder you fill in yourself |
 | `--cwd <path>` | Project root to operate on (default: current directory) |
 | `--skills <list>` | Comma-separated skills to install, or `all` / `none` (default: the six workflow skills) |
 | `--skills-dir <path>` | Directory to install skills into (default: `.claude/skills`) |
@@ -20671,6 +20747,8 @@ npx @piwitests/reporter init --server-url http://localhost:3000 --project my-pro
 | `--dry-run` | Report every change without writing anything |
 | `--json` | Print the plan/result as JSON (for agents) |
 | `-h`, `--help` | Show help |
+
+**Exit codes:** `0` done, steps left to finish by hand included · `1` a step failed, such as the package manager's install · `2` bad arguments, a `--cwd` that is no folder or a URL it refuses.
 
 ## `skills`
 
@@ -20699,12 +20777,13 @@ Fail a CI job on the dashboard's analysis of a run: the [CI merge gate](/feature
 npx @piwitests/reporter gate --max-new-regressions 0 --fail-on-flaky
 ```
 
-**Exit codes:** `0` satisfied · `1` violated · `2` could not evaluate: bad arguments (an unknown option, an option without its value or given twice, a count that is not a whole number, a `--run-id` that is not a run id), an unreachable dashboard, or a run still running or in its global setup, or one the key cannot see · `3` inconclusive: the run is an [environment incident](/features/environment-incidents), so it cannot say whether the change is good.
+**Exit codes:** `0` satisfied · `1` violated · `2` could not evaluate: bad arguments (an unknown option, an option without its value or given twice, a count that is not a whole number, a `--run-id` that is not a run id), an unreachable dashboard, a run that has not ended (still so once `--wait` is over), or one the key cannot see · `3` inconclusive: the run is an [environment incident](/features/environment-incidents), so it cannot say whether the change is good.
 
 | Flag | Description |
 |---|---|
 | `--run-id <id>` | Run id to evaluate |
 | `--from-file <path>` | Read `runId` from the reporter's output JSON |
+| `--wait <duration>` | Wait this long at most (`10m`, `90s`) for a run that has not ended, asking every 5 seconds: a [sharded run](/features/merge-gate#after-a-sharded-run) ends with its last shard |
 | `--server-url <url>` | Dashboard URL (env `PIWI_DASHBOARD_URL`, `.env`, the desktop app) |
 | `--api-key <key>` | API key (env `PIWI_API_KEY`, `.env`) |
 | `--require-tag <tags>` | Comma-separated; every test carrying the tag must pass |
@@ -20812,13 +20891,13 @@ Playwright (`run` only; `143` for `SIGTERM`) · `2` could not resolve, or Playwr
 | `--server-url <url>` | Dashboard URL (env `PIWI_DASHBOARD_URL`, `.env`, the desktop app) |
 | `--api-key <key>` | API key (env `PIWI_API_KEY`, `.env`) |
 | `--project <name\|id>` | Project (env `PIWI_PROJECT_NAME`, `.env`) |
-| `--format <fmt>` | `args` (`file:line`, default) · `grep` · `files`. For the full resolution use `--json`; `run` rejects `--format json` |
+| `--format <fmt>` | `args` (`file:line`, default) · `grep` · `files`. `json` is `--json`, for `select` only |
 | `--budget <duration>` | Cap total time, e.g. `5m`, `90s`, `300000` (ms) |
 | `--shard <i/n>` | Keep only shard *i* of *n* (up to 1,000 shards), balanced by summed test duration and lock-aware: every holder of a [lock](/reference/test-metadata#test-locks) stays in one shard, which Playwright's own `--shard` would split, so a resolution whose tests share a lock carries a `split-lock` warning. `run` reports the shard to the dashboard (`PIWI_SHARD`), so the shards merge into one run |
 | `--fail-fast` | Order the least-reliable tests first. It reorders and never drops, so a `--require-selection` gate still sees the whole set |
-| `--base <ref>` | For `impact`: the ref to diff the working tree against (at most 5,000 changed files) |
-| `--strict` | Fail (exit 2) instead of falling back when unreachable |
-| `--pkg-runner <cmd>` | Package runner for the printed command (default `npx`) |
+| `--base <ref>` | For `impact`: the ref to diff the working tree against (at most 5,000 changed files), fetched from its remote when a shallow checkout lacks it |
+| `--strict` | Fail (exit `2`) instead of falling back when the dashboard cannot answer (`run` only) |
+| `--pkg-runner <cmd>` | Package runner that starts Playwright in a project with no Playwright CLI of its own, and of the command `--json` prints (default `npx`) |
 | `--json` | Print the full resolution as JSON (`select` only) |
 | `--reuse` | Experimental, `run` only: [plan](#plan) the selection with pass reuse, then run only the tests the plan keeps. `full` plans the whole suite. Not with `--shard` |
 | `--plan <id>` | Experimental, `run` only: run the tests of a stored [plan](#plan), or with `--shard` one shard of them |
@@ -20827,10 +20906,34 @@ Playwright (`run` only; `143` for `SIGTERM`) · `2` could not resolve, or Playwr
 
 Pass extra Playwright arguments after `--`: `piwi run smoke -- --headed --workers=1`.
 
-When the dashboard is unreachable, `run` reuses the last good resolution from `.piwi/selection-cache.json`. An entry is
-keyed by the `--project` value as written, the selection key and the flags that shape the resolution, so a project given
-by name is found offline, and a name and an id for the same project are separate entries. With nothing cached, `run`
-runs the full suite, or exits `2` under `--strict`.
+When the dashboard cannot answer (unreachable, too slow, a rate limit or an error of its own), `run` reuses the last
+good resolution from `.piwi/selection-cache.json`, a folder that keeps itself out of git. An entry is keyed by the
+`--project` value as written, the selection key and the flags that shape the resolution, so a project given by name is
+found offline, and a name and an id for the same project are separate entries. With nothing cached, `run` runs the full
+suite, and so does `run impact` when it cannot have the base. A run with `--shard` keeps no resolution, since the split
+moves with the recorded durations: it then runs all of the suite, not a shard of it, as the other shards may be running
+their part of the selection. Only an impact that widens, as it does for every shard, runs the shard Playwright cuts.
+Under `--strict`, each of these exits `2` instead of falling back. A dashboard that answers and refuses is never a
+reason to fall back: a selection or a project it does not have, or a key it does not take, exits `2`.
+
+`select` prints one line, with an argument that holds a space or a shell character between double quotes. A shell does
+not read quotes in a `$(…)`, so hand the line to a program that does, once `select` has succeeded: no argument at all
+runs the whole suite.
+
+::: code-group
+
+```bash [Linux / macOS]
+args=$(npx @piwitests/reporter select smoke --format grep) && echo "$args" | xargs npx playwright test
+```
+
+```powershell [Windows (PowerShell)]
+$line = npx @piwitests/reporter select smoke --format grep; if ($LASTEXITCODE -eq 0) { Invoke-Expression "npx playwright test $line" }
+```
+
+:::
+
+An impact that widens prints an empty line, on which the `xargs` of macOS starts nothing: `run impact` runs the suite
+everywhere.
 
 `run --shard` sets `PIWI_SHARD=<i/n>` for the Playwright process, which the reporter reports as the run's shard, so the
 shard jobs of one pipeline merge into one [run](/guide/ci#sharding) and do not cancel each other's runs. Playwright gets
@@ -20892,7 +20995,9 @@ plan and skips each reused test itself, naming the run whose pass stands in for 
 choose no tests also passes `--pass-with-no-tests`, so a plan whose tests were all renamed or deleted runs none and
 passes; one that chooses its own (a file filter, `--grep`, `--grep-invert`, `--last-failed`, `--only-changed`,
 `--test-list`, `--test-list-invert`) fails as Playwright does when they match nothing. A shard that cannot use the plan
-runs the whole suite, or exits `2` under `--strict`; a shard whose reporter cannot read it runs the whole suite too.
+(expired, made at another commit, or a dashboard that does not answer) runs the whole suite, or exits `2` under
+`--strict`; a shard whose reporter cannot read it runs the whole suite too. Each still reports its shard, so the shards
+merge into one run. A key or a project the dashboard does not know exits `2`.
 
 | Flag | Description |
 |---|---|
@@ -20961,11 +21066,11 @@ failed: its job failed already.
 |---|---|
 | `--out <file>` | The timings file to write (required); it may be the `--previous` file |
 | `--previous <file>` | The timings file the run read; missing or of another version, the new file starts empty |
-| `--check` | Exit `1` when the check finds a problem; the file is written all the same |
+| `--check` | Exit `1` when the check finds a problem, or no record to check; the file is written all the same |
 | `--include-local` | Also read the records of runs outside CI |
 | `-h`, `--help` | Show help |
 
-**Exit codes:** `0` written · `1` written, and `--check` found a problem · `2` the records folder or a file could not be
+**Exit codes:** `0` written · `1` written, and `--check` found a problem or no record · `2` the records folder or a file could not be
 read or written.
 
 ## `probe`
@@ -20985,6 +21090,8 @@ npx @piwitests/reporter probe --project my-app
 | `-h`, `--help` | Show help |
 
 Everything after `--` is passed to `playwright test`. A probed test fails by design when it notices the injected fault, so a non-zero Playwright exit is expected and is not a command error.
+
+**Exit codes:** `0` the outcomes were recorded, or the plan is empty · `2` the plan could not be fetched, Playwright could not start, no outcome was recorded, or the dashboard did not take them · `128` plus the signal's number when the run is stopped (`143` for `SIGTERM`).
 
 ## `flake`
 
@@ -21013,7 +21120,7 @@ nothing, and answers in the exit codes `git bisect run` reads, so a bisect can f
 | `--all` | Also run every condition at once when none reproduces alone |
 | `--runs <n>` | Runs of the control and of each arm (default 10; `verify`: the number that proves the fix at the rate the arm reproduced) |
 | `--budget <duration>` | Start no new arm after this long: `15m` (default), `90s`, `1h` |
-| `--no-upload` | Keep the results off the dashboard. The plan still comes from the dashboard, or from `--plan` when it cannot be reached |
+| `--no-upload` | Keep the results off the dashboard, and give the runs none of the command's own connection flags. The plan still comes from the dashboard, or from `--plan` when it cannot be reached |
 | `--plan <file>` | Read the plan from a file (a saved plan response, or the `plan` of the `plan_flake_experiment` MCP tool) and run it without the dashboard; implies `--no-upload` |
 | `--bisect` | `verify` only: one bisect step, the reproducing arm alone with nothing saved; implies `--no-upload` |
 | `--source <where>` | Where the lab ran, recorded on the experiment: `cli`, `ci` or `desktop` (default `ci` when `CI` is set, else `cli`) |
@@ -21031,7 +21138,8 @@ both on one worker and keeps only the rounds where the other test ran just befor
 **Exit codes:** `0` an arm reproduced the failure (`verify`: the fix held) · `1` nothing reproduced (`verify`: it still
 fails, or there were too few runs to say) · `2` error: the plan could not be read, or an arm recorded no attempt of the
 test. With `--bisect`: `0` good (no matching failure in the runs that prove it) · `1` bad (a matching failure) · `125`
-skip (too few clean runs, or this commit could not run the arm) · `2` error: the plan could not be read.
+skip (too few clean runs, or this commit could not run the arm) · `2` error: the plan could not be read. `128` plus the
+signal's number when the lab is stopped (`143` for `SIGTERM`).
 
 ## `ai`
 
@@ -21046,7 +21154,6 @@ npx @piwitests/reporter ai resolve --grep "checkout"
 |---|---|
 | `check` | Scan committed entries for orphans, non-canonical files and duplicate templates. Read-only; exits `1` on errors (orphans, non-canonical or invalid files) — duplicate templates are reported as warnings and do not fail it |
 | `resolve` | Author missing entries by running the suite in resolve mode against the configured authoring server (forces `--workers=1`). Needs `PIWI_DASHBOARD_URL` (plus `PIWI_API_KEY` when auth is on) and exits `2` without it |
-| `prune` | Reserved for cleaning up orphaned/dormant entries — not available in this build; it prints a notice and exits `2` |
 
 | Flag | Applies to | Description |
 |---|---|---|
@@ -21058,7 +21165,7 @@ npx @piwitests/reporter ai resolve --grep "checkout"
 | `--env K=V` | `resolve` | Extra env for the run (repeatable — flags/viewport profiles) |
 | `--update-ai` | `resolve` | Re-author entries that already exist |
 
-**Exit codes:** `0` clean (or `--help`) · `1` hygiene errors found · `2` bad arguments / command unavailable. `resolve` passes through the test run's exit code.
+**Exit codes:** `0` clean (or `--help`) · `1` hygiene errors found · `2` bad arguments. `resolve` passes through the test run's exit code.
 
 ## `codegen`
 
@@ -21116,7 +21223,7 @@ npx @piwitests/reporter preflight --fix --run -- --workers=2
 
 | Flag | Description |
 |---|---|
-| `--base <ref>` | Diff the working tree against this ref (default `HEAD`: uncommitted changes) |
+| `--base <ref>` | Diff the working tree against this ref (default `HEAD`: uncommitted changes), fetched from its remote when a shallow checkout lacks it |
 | `--branch <name>` | Compare with this branch's locator index (default: the project's default branch) |
 | `--test-root <dir>` | Where call sites resolve (default: the directory of the nearest `playwright.config`) |
 | `--locale <code>` | Translation files of this locale resolve keys first (default `en`) |
@@ -21175,7 +21282,8 @@ in the answer. See [Run control for agents](/features/agent-run-control).
 A relative `file` of `run_start` is read against the agent's working directory, else against each editor's workspace
 folders and the desktop app's linked folders, and a spec reached through a link goes to the editor under its own folder. Each host is named with its first
 folder (`Visual Studio Code (shop)`), and an agent's cancel of a call reaches its host. `@latest` runs the newest
-reporter, whichever version a repository installs; name a version in its place to run that one alone.
+reporter, whichever version a repository installs; name a version in its place to run that one alone. It ends as the
+agent closes its standard input: a call still under way has a second to answer, then its host hears it cancelled.
 
 ::: code-group
 
@@ -21191,7 +21299,10 @@ claude mcp add --scope user piwi-runs -- cmd /c npx -y @piwitests/reporter@lates
 
 | Flag | Description |
 |---|---|
+| `--verbose` | Say on stderr which hosts are found, why the desktop app is left out, and each host that does not answer or refuses a request, with the reason |
 | `-h`, `--help` | Show help |
+
+**Exit codes:** `0` the agent closed its standard input, or is gone · `2` an unknown argument.
 
 ## `runs`
 
@@ -21199,14 +21310,19 @@ Run the suite once in the [Runs window](/features/desktop-runs-window#without-th
 live, the run's timeline and each worker's CPU and memory, in a project that installs nothing of Piwi. The window and
 its server are `@piwitests/server`'s. The command loads it from the project, and when the project does not install
 it, asks in a terminal before fetching it with `npx` at the reporter's version; outside a terminal it prints that
-command and exits with `1`. It runs `playwright test` once, with every other argument passed through, on a copy of
+command and exits with `2`. It runs `playwright test` once, with every other argument passed through, on a copy of
 the config written beside it for the length of the command. The copy loads the reporter and its capture fixtures by
 path, so nothing goes in `package.json`. The window is an app window of the project's Playwright Chromium (install it
-with `npx playwright install chromium`); it stays open after the run until you close it or press Ctrl+C. While the
-[desktop app](/features/desktop) runs, the run goes to the app instead: its Runs window opens as the run begins, the
-results go where the reporter sends them (the app, unless the project names another server or turns the desktop app
-off), and the command starts no server and no window of its own. A run under CI, with `PIWI_EDITOR=off`, Playwright's
-Inspector, `--debug` or `--ui` keeps a window of its own, as a run the reporter would not hand to the app.
+with `npx playwright install chromium`), and needs a display: on a machine without one, run the command under
+`xvfb-run`. It stays open after the run until you close it or press Ctrl+C. When nobody attends the command, under CI
+or with neither its output nor its errors going to a terminal, no failure waits and the window closes with the run;
+`PIWI_EDITOR=on` attends it outside CI.
+
+While the [desktop app](/features/desktop) runs, the run goes to the app instead: its Runs window opens as the run
+begins, the results go where the reporter sends them (the app, unless the project names another server or turns the
+desktop app off), and the command starts no server and no window of its own. A run the reporter would not hand to the
+app keeps a window of its own: under CI, with `PIWI_EDITOR=off`, Playwright's Inspector, `--debug` or `--ui`, or when
+another program started it with a run channel of its own.
 
 ```bash
 npx @piwitests/reporter runs --project chromium
@@ -21218,8 +21334,12 @@ npx @piwitests/reporter runs --project chromium
 | `--no-desktop` | Open a window of its own even while the desktop app runs |
 | `-h`, `--help` | Show help |
 
-**Exit codes:** the run's own exit code · `1` the server is not installed and no terminal could ask, or the server,
-the window or Playwright did not start.
+Ctrl+C and a termination signal end the run, its window and its server, and the prompt returns once they have. A
+command killed outright leaves no server either.
+
+**Exit codes:** the run's own exit code (`1` when tests failed) · `2` nothing ran: the server is not installed and no
+terminal could ask, or the server, the window or Playwright did not start · `130` Ctrl+C before the run, or 128 plus
+the number of another signal.
 
 ## Related
 
@@ -21349,12 +21469,18 @@ The branch is resolved through a fallback chain so a CI pull-request build never
 `HEAD` git reports on a detached checkout: an explicit `PIWI_BRANCH` override, then the CI provider's
 branch variables (`GITHUB_HEAD_REF`/`GITHUB_REF_NAME`, `CI_MERGE_REQUEST_SOURCE_BRANCH_NAME`/
 `CI_COMMIT_REF_NAME`, `CIRCLE_BRANCH`, Jenkins' `CHANGE_BRANCH`/`BRANCH_NAME`/`ghprbSourceBranch`, then the Git
-plugin's `GIT_LOCAL_BRANCH`/`GIT_BRANCH` without its remote, and the equivalents for Travis, Azure and Bitbucket),
+plugin's `GIT_LOCAL_BRANCH`/`GIT_BRANCH` without its remote, and the equivalents for Travis, Azure, Bitbucket and Buildkite),
 then the local git checkout. On a pull-request build the target branch (`GITHUB_BASE_REF`,
 `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`, `TRAVIS_BRANCH` on a Travis pull-request build, `SYSTEM_PULLREQUEST_TARGETBRANCH`,
-`BITBUCKET_PR_DESTINATION_BRANCH`, `CHANGE_TARGET`/`ghprbTargetBranch`, or `PIWI_BASE_BRANCH` to name it yourself) is
+`BITBUCKET_PR_DESTINATION_BRANCH`, `BUILDKITE_PULL_REQUEST_BASE_BRANCH`, `CHANGE_TARGET`/`ghprbTargetBranch`, the
+branch a GitHub merge queue merges into, or `PIWI_BASE_BRANCH` to name it yourself) is
 recorded as the run's **base branch**, which [baselines](/guide/concepts#baseline-last-green-run) fall
 back to when the branch has no history of its own.
+
+The pull-request number comes from the CI provider's variable, or from the pull request's address on CircleCI
+(`CIRCLE_PULL_REQUEST`). On GitHub Actions it comes from `GITHUB_REF`, from the branch of a merge queue
+(`gh-readonly-queue/main/pr-42-…`), and from the event of a `pull_request_target` job, unless that pull request is
+closed.
 
 ### CI information
 
@@ -21369,8 +21495,9 @@ When `collectCiInfo` is enabled (default), the reporter auto-detects:
 | Travis CI       | Build number, build URL, job number                       |
 | Azure Pipelines | Build number, build ID, build URL, job name               |
 | Bitbucket Pipelines | Build number, build URL, pipeline UUID, step UUID, repository |
+| Buildkite       | Build number, build URL, job ID, job label                |
 
-These seven platforms get rich per-provider fields. The **run label** that ties [sharded](/guide/ci#sharding) runs together comes from the provider's build id: `GITHUB_RUN_ID`, `CI_PIPELINE_ID`, `CIRCLE_WORKFLOW_ID`, `TRAVIS_BUILD_ID`, `BUILD_BUILDID`, `BUILD_ID`, `BUILDKITE_BUILD_ID`, `TEAMCITY_BUILD_ID`, `BITBUCKET_BUILD_NUMBER`, `SEMAPHORE_WORKFLOW_ID`, `APPVEYOR_BUILD_ID` or `DRONE_BUILD_NUMBER`; set `runLabel` when your CI is not among them.
+These eight platforms get rich per-provider fields. The **run label** that ties [sharded](/guide/ci#sharding) runs together comes from the provider's build id: `GITHUB_RUN_ID`, `CI_PIPELINE_ID`, `CIRCLE_WORKFLOW_ID`, `TRAVIS_BUILD_ID`, `BUILD_BUILDID`, `BUILD_ID`, `BUILDKITE_BUILD_ID`, `TEAMCITY_BUILD_ID`, `BITBUCKET_BUILD_NUMBER`, `SEMAPHORE_WORKFLOW_ID`, `APPVEYOR_BUILD_ID` or `DRONE_BUILD_NUMBER`; set `runLabel` when your CI is not among them.
 
 ### Run origin
 
