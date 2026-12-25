@@ -255,7 +255,7 @@ re-runs this test. How the step is chosen and every action it offers: [The next 
 
 ## 4. The cluster: who else, and the ticket
 
-The **Cluster** line names the [failure cluster](/features/failure-clusters) the failure joins and how many other tests of the run share it, with its triage status, whether an earlier fix did not hold, and who owns the test. It ends with the cluster's [issue](/features/issue-tracking) and its status, or offers to create or link one.
+The **Cluster** line names the [failure cluster](/features/failure-clusters) the failure joins and how many other tests of the run share it, with its triage status, whether it stopped failing once before, and who owns the test. It ends with the cluster's [issue](/features/issue-tracking) and its status, or offers to create or link one.
 
 With [coverage](/features/server-coverage), a **What changed** line counts the changed lines the test ran and names the first of its [suspect lines](/guide/concepts#suspect-lines).
 
@@ -4323,7 +4323,7 @@ name, username or email.
 Top to bottom:
 
 1. The [situation block](/guide/first-failure) across every test sharing the failure, headed by the latest failure's
-   headline when it says more than the cluster's name. Its own lines:
+   headline when that says more. Its own lines:
    - **the state line**, right above **Next**;
    - **the occurrence sparkline**: *N occurrences in M tests over D · last X ago*, naming a single test,
      *quarantined* if it is ([quarantine](./flaky-tests#quarantine-with-a-way-out));
@@ -4340,8 +4340,8 @@ Top to bottom:
 ### The state line
 
 **One sentence with one verb**, beside a colored dot: *still failing*, *not seen for N runs*, *fixed and verified,
-still open*, *fixed, but the diagnosed patch still applies at the fix's commit*, *stopped failing*, *regressed, the fix
-did not hold*, *resolved*, *ignored*, *snoozed* or *all tests quarantined*. It reconciles the triage status with the
+still open*, *fixed, but the diagnosed patch still applies at the fix's commit*, *stopped failing*, *regressed*,
+*resolved*, *ignored*, *snoozed* or *all tests quarantined*. It reconciles the triage status with the
 [verdict](#did-the-fix-work), offering **the one action** closing a gap unless **Next** does:
 *Mark resolved* (an open cluster stopped failing, or its ticket is Done and the failure stopped; a fix whose patch
 still applies keeps it in the **Next** menu), *Unsnooze*, or *Release* (all tests quarantined). **Triage** sets the
@@ -4351,42 +4351,47 @@ note edit the status.
 #### Which runs count
 
 *Not seen for N runs* counts finished runs since the last failure, on its branch or the default branch, that ran the
-cluster's tests without that failure: never a Flake Lab run, bisect step, reproduction or
+cluster's tests without it: never a Flake Lab run, bisect step, reproduction or
 [environment incident](./environment-incidents). A skipped, not-run or interrupted test was not run. A whole-suite run
 that reached its end counts even when a cluster test no longer exists; one stopped early (interrupted, cancelled, timed
 out, `maxFailures`) only if it ran the cluster's tests. A Done ticket's failure has stopped once such a run follows.
 
 ### Occurrences over time
 
-A chart of failures per day, week or month since first seen, marking the **fix landed**; the sparkline opens it.
+Failures per day, week or month since first seen, marking the **fix landed**; the sparkline opens it.
 
 ## Did the fix work?
 
-When a run executes every test of a cluster and all pass, Piwi records the fix (run, commit, time open) and a verdict:
+When a run executes every test of a cluster and all pass, Piwi records it (run, time open) with a verdict:
 
-- **Stopped failing**: the tests pass again, which a flaky test can do by accident.
+- **Stopped failing**: the tests pass again.
 - **Diagnosis verified**: the commits since the last failing run touched a file the
   [suggested patch](./ai-diagnosis#validated-patches) named.
-- **Regressed**: a fix was recorded, and the cluster fails again.
+- **Regressed**: the cluster fails again.
+
+**A commit is named as the fix, and its author told, only when something identified it**: a verified diagnosis, a
+[reported fix attempt](./fix-plans) or a merged [auto-heal PR](./auto-heal).
+
+**A flaky cluster**, whose tests passed on a retry or at the failing commit, or which regressed with no fix identified,
+needs one of those or **5 passing runs in a row** on one branch, and is dated at the first of them.
 
 <figure>
   <img src="/screenshots/ci-rerun-last-run.png" alt="A cluster's Verify section: its last re-run, dispatched to Jenkins, links the run that answered it, which passed">
-  <figcaption>The Verify section: the last re-run in CI and the run that answered it.</figcaption>
+  <figcaption>The last re-run in CI and the run that answered it.</figcaption>
 </figure>
 
 **A fix needs every affected test to pass** in the Playwright projects it last failed in that the run ran (a `--grep`
-over them is enough), in a run started after the last failing run, at another commit (a pass at the failing commit,
-such as a CI retry, is flake evidence the state line names), on the cluster's last failing branch or the default
-branch: a green pull-request branch leaves a cluster failing on `main` open. **A regression needs a run started after
+over them is enough), in a run started after the last failing run, at another commit (a pass at the failing commit is
+flake evidence the state line names), on the cluster's last failing branch or the default branch: a green pull-request
+branch leaves a cluster failing on `main` open. **A regression needs a run started after
 the fix landed**, failing on its branch or the default branch.
 
 **Projects.** A project the run left out but its config lists (another CI job runs it) says nothing; one the config
-no longer lists (removed, renamed) does not count, and a test that last failed only there is answered by a pass in any
-project. CI jobs loading different project lists (a config per job, a list from a variable) thus record a fix from any
-job where the tests pass: give them one list, and pick each job's projects with `--project`.
+no longer lists does not count, and a test that last failed only there is answered by a pass in any project. Give every
+CI job the same project list and pick with `--project`, or any job's pass records a fix.
 
-Only strong evidence moves the status. *Diagnosis verified* resolves an **open** cluster at once, so *fixed and
-verified, still open* reads only once something reopened it (a person, or a merge with a live cluster). *Regressed*
+Only strong evidence moves the status. *Diagnosis verified* resolves an **open** cluster at once; *fixed and verified,
+still open* means something reopened it (a person, or a merge). *Regressed*
 reopens a **resolved** cluster, as does a new failure after a person resolved one with no fix on record; each adds a
 note line. *Stopped failing* changes nothing; an *ignored* cluster is never touched. The `cluster.fixed` and
 `cluster.regressed` [notifications](./notifications) follow the verdict, and the [pull-request](./pr-feedback)
@@ -4395,12 +4400,11 @@ comment gains **Fixed by this change**, even with *only comment on failures*.
 ## Failures by run
 
 The **By run** view of the **Failures** tab puts the tests that failed or were flaky in the last 30 runs in a grid,
-one column per run, oldest on the left. Scattered squares read as flakiness; a full column, as a run that broke for
-every test.
+one column per run, oldest on the left. Scattered squares read as flakiness; a full column, as a broken run.
 
 <figure>
   <img src="/screenshots/failure-grid.png" alt="The By run view: eight failing tests by thirty runs, one column of failures across every test, and a test flaky in nine runs">
-  <figcaption>The By run view: one full column, one flaky row.</figcaption>
+  <figcaption>One full column, one flaky row.</figcaption>
 </figure>
 
 ## Snoozing
@@ -4458,7 +4462,8 @@ Each queue has a live count and is shareable as `?queue=`:
 - **Needs ticket**: untracked default-branch clusters older than the binding's age (2 days by default; see
   [issue tracking](./issue-tracking)).
 - **Regressions**: regressed on the default branch, failing there still.
-- **Fix didn't hold**: a fix landed, then [regressed](./failure-clusters#did-the-fix-work).
+- **Fix didn't hold**: the failure stopped, then [came back](./failure-clusters#did-the-fix-work). The row says *Fix
+  didn't hold* when a fix was identified, *Came back* otherwise.
 - **Quarantine ready**: [quarantined](./flaky-tests#quarantine-with-a-way-out), and the tests stopped failing.
 - **Merge suggestions**: in a pending [merge suggestion](./ai-diagnosis#semantic-merging-optional).
 
@@ -4888,8 +4893,8 @@ Manage it from the **Quarantine** view of the project's **Failures** tab, or ove
 
 A run's tests carry badges:
 
-- **New regression** (red): failing here, passing in the [baseline](/guide/concepts#baseline-last-green-run), the same
-  Playwright project in the last complete passing run
+- **New regression** (red): the first run it fails in since the [baseline](/guide/concepts#baseline-last-green-run),
+  the same Playwright project in the last complete passing run; later, its page says *Failing since run #4*
 - **Newly flaky** (fuchsia): flaky here, passed with no failed attempt in the baseline
 - **Passed on retry** (fuchsia): failed at least once in this run, then passed
 
@@ -4899,7 +4904,7 @@ An [execution](./evidence#one-execution-diagnosis-first) shows them in its statu
 
 ## Spec health by file
 
-With **Group by: File** on the project's **Tests** tab, each spec file's header carries its tests' pass rate, flaky rate, failure count, run count and average time over the list's window (the last 30 days by default), so an unhealthy file jumps out.
+With **Group by: File** on the project's **Tests** tab, each spec file's header carries its tests' pass rate, flaky rate, failure count, run count and average time over the list's window (30 days by default).
 
 ## Across every project
 
@@ -8510,7 +8515,7 @@ default**, each a durable deduped outbox action, write back as the cluster evolv
 
 | When Piwi observes | What Piwi does |
 |---|---|
-| A cluster's **fix lands** (stopped failing or diagnosis verified) | Comments *Fix landed in run #N …*, and with *transition on fix* moves the issue. |
+| A cluster's **fix lands** (stopped failing or diagnosis verified) | Comments *Fix landed in run #N …* (*Stopped failing …* when no commit can be named), and with *transition on fix* moves the issue. |
 | A cluster **regresses** | Comments *Regressed in run #N …*, and optionally reopens the issue. |
 | **New occurrences** on an open ticket | At most one note a day or a week: *Still failing — +N occurrences in 3 runs …*, with what is new. |
 | A cluster is **merged** | With *comment on merge*, notes it on both issues; the survivor inherits the links. |
@@ -11633,7 +11638,7 @@ The body, its fields and how to verify the signature are in
 
 ### Reaching the person who fixed it
 
-`cluster.fixed` and `cluster.regressed` resolve the fixing commit's author through the SCM provider, which for a private repository needs an [SCM credential](/guide/source-control) (for a regression, the author of the fix that did not hold). Beyond the subscriptions, the event also goes to that person directly, when the commit's email belongs to a registered Piwi user who can open the project:
+When [something identified the fix](./failure-clusters#did-the-fix-work), `cluster.fixed` and `cluster.regressed` resolve its commit's author through the SCM provider, which for a private repository needs an [SCM credential](/guide/source-control) (for a regression, the author of the fix that did not hold). Beyond the subscriptions, the event also goes to that person directly, when the commit's email belongs to a registered Piwi user who can open the project:
 
 - **Email**, through the same outbox, when SMTP is configured. The mail goes to that user's account email, never to the raw commit address, so a fix by an outside contributor never becomes a mail to a stranger.
 - **A browser notification** for that user, delivered even when they have no matching subscription.
@@ -20135,9 +20140,10 @@ environments.
 
 ### New regression, newly flaky
 
-**What a test did differently from the [baseline](#baseline-last-green-run)**: a **new regression** fails here and
-passed there; a **newly flaky** test passed here only on a retry and passed at its first attempt there. Both name a
-change between two runs, not its cause: a newly flaky test can be your change or an old flake. How to tell:
+**What a test did differently from the [baseline](#baseline-last-green-run)**: a **new regression** fails here for
+the first time since it passed there; a **newly flaky** test passed here only on a retry and passed at its first attempt
+there. Both name a change between two runs, not its cause: a newly flaky test can be your change or an old flake. How to
+tell:
 [What newly flaky says about your change](/features/run-changes#what-newly-flaky-says-about-your-change).
 
 ### Environment
@@ -22628,7 +22634,7 @@ without it.
 | **Intent without a test**<br>`intent-without-test` | blind-spot | at pull-request time, a pull request whose title's words (half of them at least) no test's title, describe path, tags or feature holds | the source control diff (a token for a private repository) and a pull request | 0.4 | `feat: apply a promo discount · no test title, tag or feature matches` |
 | **Single covering test**<br>`single-covering-test` | fragile | a node exactly one trusted test reaches, or that only untrusted tests reach | nothing more | 0.5; 0.6 when only untrusted tests reach it | `Only checkout › coupon reaches this`; `Only toggles dark mode (flaky) reaches this` |
 | **Orphan test**<br>`orphan-test` | fragile | a test whose every reached node went unseen through the default branch's last 30 complete runs | nothing more | 0.4 | `All 3 node(s) it reaches disappeared from recent runs` |
-| **Fix did not hold**<br>`fix-did-not-hold` | fragile | a failure cluster whose fix later regressed | nothing more | 0.6 | `Fixed in a1b2c3d · regressed 6 days later` |
+| **Fix did not hold**<br>`fix-did-not-hold` | fragile | a failure cluster that stopped failing, then failed again | nothing more | 0.6 | `Fixed in a1b2c3d · regressed 6 days later` |
 | **Incidental catch**<br>`incidental-catch` | fragile | a failure cluster whose recorded fix changed one to three files, no test file among them, that none of the tests it failed is about by name or reaches | [source control](/guide/source-control) | 0.45 | `src/pricing/rounding.ts is caught only incidentally` |
 | **Not noticed**<br>`not-noticed` | false-comfort | a route a probe broke while no test noticed (a delay never counts) | [probes](/features/probes) | 0.8 | `A probe (status-500) on POST /api/orders did not make checkout › pay fail` |
 | **Passed with errors**<br>`passed-with-errors` | false-comfort | a test whose newest execution in the default branch's last 30 runs passed while the application reported an error: a 5xx from one of its routes, a backend log at error level, or a console error or uncaught page error from its own origin | nothing more; backend logs need the [instrumentation](/guide/backend-logs) | 0.6 | `Passed · run #73 · the backend logged an error on PATCH /api/orgs/current` |
@@ -23458,8 +23464,11 @@ carries its `environmentName`, `environmentKey` and `environmentAliases`. A subs
   `affectedCases`, the `owners` of the tests that failed into it in that run, and `firstSeenRunId` when it first
   appeared in an earlier run, which sent no notification of it.
 - **`cluster.fixed`** and **`cluster.regressed`**: the cluster's `signature`, `title` and the `runId` that decided the
-  verdict; for a fix, the `commit` and `timeToResolutionMs`. With an [SCM credential](/guide/source-control), a `fixAuthor`
-  object (`{ name, email }`) names the author of the fixing commit (for a regression, of the fix that did not hold).
+  verdict; for a fix, `timeToResolutionMs`, and the `commit` when
+  [something identified it](/features/failure-clusters#did-the-fix-work), null otherwise. With an
+  [SCM credential](/guide/source-control), a `fixAuthor` object (`{ name, email }`) then names the commit's author (for a
+  regression, of the fix that did not hold). A regression's `fixIdentified` is false when the failure only stopped for a
+  while.
   A fix landed by an [auto-heal PR](/features/auto-heal#after-the-pr-opens) carries `healPr` (`{ number, url, actionId }`).
 - **`diagnosis.completed`**: the cluster, and the diagnosis's `summary`, `rootCause`, `category` and `confidence`. A
   diagnosis of one failure in the cluster adds its `executionId`, and the notification opens that failure.
