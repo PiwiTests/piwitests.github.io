@@ -3301,6 +3301,37 @@ WHERE `fix_identified` = 0 AND `fix_verification` <> 'regressed'
 UPDATE `failure_clusters` SET `fix_commit` = NULL
 WHERE `fix_commit` IS NOT NULL AND `fix_identified` = 0;
 
+CREATE TABLE `trace_resource_days` (
+	`project_id` integer NOT NULL,
+	`day` integer NOT NULL,
+	`bytes` integer DEFAULT 0 NOT NULL,
+	PRIMARY KEY(`project_id`, `day`),
+	FOREIGN KEY (`project_id`) REFERENCES `projects`(`id`) ON UPDATE no action ON DELETE cascade
+);
+
+-- The bytes of the pooled trace resources by project and UTC day of storage (whole days since 1970-01-01), which
+-- Settings → Storage reads instead of the pool's rows. `+` keeps SQLite off the index on (project_id, name), which
+-- would read the table in random order. A delete only updates: the row of a deleted project may already be gone. Every
+-- statement can run again on a database that already ran it.
+INSERT INTO `trace_resource_days` (`project_id`, `day`, `bytes`)
+SELECT `project_id`, `created_at` / 86400, sum(`size`) FROM `trace_resources` WHERE true GROUP BY +`project_id`, `created_at` / 86400
+ON CONFLICT (`project_id`, `day`) DO NOTHING;
+
+CREATE TRIGGER IF NOT EXISTS `trace_resource_days_insert` AFTER INSERT ON `trace_resources` BEGIN
+  INSERT INTO `trace_resource_days` (`project_id`, `day`, `bytes`) VALUES (NEW.`project_id`, NEW.`created_at` / 86400, NEW.`size`)
+    ON CONFLICT (`project_id`, `day`) DO UPDATE SET `bytes` = `bytes` + excluded.`bytes`;
+END;
+
+CREATE TRIGGER IF NOT EXISTS `trace_resource_days_delete` AFTER DELETE ON `trace_resources` BEGIN
+  UPDATE `trace_resource_days` SET `bytes` = `bytes` - OLD.`size` WHERE `project_id` = OLD.`project_id` AND `day` = OLD.`created_at` / 86400;
+END;
+
+CREATE TRIGGER IF NOT EXISTS `trace_resource_days_update` AFTER UPDATE OF `project_id`, `size`, `created_at` ON `trace_resources` BEGIN
+  UPDATE `trace_resource_days` SET `bytes` = `bytes` - OLD.`size` WHERE `project_id` = OLD.`project_id` AND `day` = OLD.`created_at` / 86400;
+  INSERT INTO `trace_resource_days` (`project_id`, `day`, `bytes`) VALUES (NEW.`project_id`, NEW.`created_at` / 86400, NEW.`size`)
+    ON CONFLICT (`project_id`, `day`) DO UPDATE SET `bytes` = `bytes` + excluded.`bytes`;
+END;
+
 BEGIN TRANSACTION;
 
 -- Tags
